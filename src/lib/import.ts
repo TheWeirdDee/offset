@@ -117,21 +117,32 @@ export async function runImport(address: string, src: Source, now: number, onPro
   const facts = new Map<string, TxFact>(prior?.facts.map((f) => [f.signature, f]))
   const unread = new Set<string>()
   const read = async (asked: string[], step: 'read' | 'repair') => {
-    const list = asked.filter((s) => !facts.has(s))
-    const batches = Array.from({ length: Math.ceil(list.length / 20) }, (_, i) => list.slice(i * 20, i * 20 + 20))
-    let i = 0
-    let done = 0
-    onProgress({ step, done: 0, total: list.length })
-    const worker = async () => {
-      while (i < batches.length) {
-        const b = batches[i++]!
-        const r = await src.facts(address, b)
-        for (const f of r.facts) facts.set(f.signature, f)
-        for (const m of r.missing) unread.add(m)
-        onProgress({ step, done: (done += b.length), total: list.length })
+    const total = asked.filter((s) => !facts.has(s)).length
+    let failure: unknown
+    // A busy endpoint drops some. Ask again for those before giving up on them.
+    for (let round = 0; round < 4; round++) {
+      const list = asked.filter((s) => !facts.has(s))
+      if (!list.length) break
+      const batches = Array.from({ length: Math.ceil(list.length / 10) }, (_, i) => list.slice(i * 10, i * 10 + 10))
+      let i = 0
+      onProgress({ step, done: total - list.length, total })
+      const worker = async () => {
+        while (i < batches.length) {
+          const b = batches[i++]!
+          try {
+            for (const f of (await src.facts(address, b)).facts) facts.set(f.signature, f)
+          } catch (e) {
+            failure = e
+          }
+          onProgress({ step, done: total - list.filter((s) => !facts.has(s)).length, total })
+        }
       }
+      await Promise.all([worker(), worker()])
     }
-    await Promise.all([worker(), worker()])
+    const left = asked.filter((s) => !facts.has(s))
+    if (failure && total && left.length === total) throw failure // nothing came back at all
+    for (const s of asked) unread.delete(s)
+    for (const s of left) unread.add(s)
   }
   await read([...order.keys()].slice(0, MAX_TX), 'read')
   // Wallets collect thousands of unsolicited token drops. One matters only if that token ever left.

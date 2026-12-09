@@ -7,7 +7,7 @@ import { AWAITING, day, plural, tokenName, txLink } from '@/lib/words.ts'
 import { Empty, Out } from '@/ui/bits.tsx'
 import { useReady } from '@/ui/workspace.tsx'
 
-type Deposit = { key: string; mint: string; signature: string; time: number; total: Decimal; left: Decimal; affects: number }
+type Deposit = { key: string; mint: string; signature: string; time: number; total: Decimal; left: Decimal; affects: number; couldChange: number }
 
 export default function Costs() {
   const { report, ledger, data, entries, decimals } = useReady()
@@ -23,16 +23,18 @@ export default function Costs() {
     const mint = item.mints[0]!
     const key = `${item.signature}:${mint}`
     const left = new Decimal((item.raw ?? 0n).toString()).div(new Decimal(10).pow(decimals(mint)))
-    list.set(key, { key, mint, signature: item.signature, time: item.time, left, total: left.add(typed(key)), affects: affects.get(key) ?? 0 })
+    // A sale that used other tokens still depends on this deposit if its real purchase date could put it first.
+    const couldChange = report.rows.filter((r) => r.counted && r.orderUncertain && r.mint === mint && r.time >= item.time && !r.lots.some((l) => l.lotId.startsWith(key))).length
+    list.set(key, { key, mint, signature: item.signature, time: item.time, left, total: left.add(typed(key)), affects: affects.get(key) ?? 0, couldChange })
   }
   // A deposit that is fully explained leaves the review list, but must stay here to be edited.
   for (const e of entries) {
     if (list.has(e.key)) continue
     const [signature, mint] = e.key.split(':') as [string, string]
-    list.set(e.key, { key: e.key, mint, signature, time: data.facts.find((f) => f.signature === signature)?.time ?? 0, total: typed(e.key), left: new Decimal(0), affects: affects.get(e.key) ?? 0 })
+    list.set(e.key, { key: e.key, mint, signature, time: data.facts.find((f) => f.signature === signature)?.time ?? 0, total: typed(e.key), left: new Decimal(0), affects: affects.get(e.key) ?? 0, couldChange: 0 })
   }
   const all = [...list.values()].sort((a, b) => b.affects - a.affects || b.time - a.time)
-  const matter = all.filter((d) => d.affects > 0 || entries.some((e) => e.key === d.key))
+  const matter = all.filter((d) => d.affects > 0 || d.couldChange > 0 || entries.some((e) => e.key === d.key))
   const rest = all.length - matter.length
 
   return (
@@ -59,7 +61,7 @@ function DepositCard({ d }: { d: Deposit }) {
   return (
     <section className="deposit">
       <h2>{d.total.toFixed()} {name}</h2>
-      <p className="help">Arrived {day(d.time)}. <Out href={txLink(d.signature)}>See it on Solscan</Out>{d.affects > 0 && `. ${plural(d.affects, 'sale')} in ${report.year} used it.`}</p>
+      <p className="help">Arrived {day(d.time)}. <Out href={txLink(d.signature)}>See it on Solscan</Out>{d.affects > 0 && `. ${plural(d.affects, 'sale')} in ${report.year} used it.`}{d.couldChange > 0 && `. ${plural(d.couldChange, 'sale')} in ${report.year} could change if you bought it before the tokens that were sold.`}</p>
       {mine.length > 0 && (
         <ul className="lots">
           {mine.map((e) => {

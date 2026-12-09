@@ -20,13 +20,19 @@ export default function Result() {
       <h1>Your {REPORT_YEAR} on Solana</h1>
       {!w.fxOk && <p className="notice" role="alert">The Central Bank’s rates aren’t available right now, so naira results can’t be worked out. Dollar results are still right.</p>}
       {data.coingecko !== 'ok' && <p className="notice" role="alert">{data.coingecko}. Some trades couldn’t be priced, so they’re left out below.</p>}
+      {data.unread > 0 && (
+        <div className="notice" role="alert">
+          <p><b>{plural(data.unread, 'transaction')} couldn’t be read.</b> Sales could be missing here, so don’t rely on this yet.</p>
+          <p className="actions"><button onClick={w.refresh} disabled={!!w.refreshing}>{w.refreshing ? 'Trying…' : 'Try those again'}</button></p>
+        </div>
+      )}
       {empty ? (
         <Empty title="Nothing here yet">
           <p>Offset found no transactions on this wallet. Check that you pasted the right address.</p>
           <Link className="button" href="/">Try another address</Link>
         </Empty>
       ) : c.disposals === 0 ? (
-        <Empty title={`No sales in ${REPORT_YEAR}`}>
+        <Empty title={data.unread > 0 ? `No ${REPORT_YEAR} sales found so far` : `No sales in ${REPORT_YEAR}`}>
           <p>You only have a result once you sell or swap something. Holding doesn’t count.</p>
         </Empty>
       ) : (
@@ -67,7 +73,6 @@ export default function Result() {
           Read {moment(data.importedAt)}: {plural(data.facts.length, 'transaction')}{data.earliest ? ` going back to ${day(data.earliest)}` : ''}.
           {data.fromCoinGecko > 0 && ` ${plural(data.fromCoinGecko, 'deposit')} would have been missed without CoinGecko.`}
           {data.truncated && ' This wallet is very active, so older transactions were not read.'}
-          {data.unread > 0 && ` ${plural(data.unread, 'transaction')} could not be read.`}
           {data.drops > 0 && ` ${plural(data.drops, 'deposit')} of tokens you never sold ${data.drops === 1 ? 'was' : 'were'} skipped.`}
         </p>
         <p className="actions">

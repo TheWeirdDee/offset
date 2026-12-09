@@ -45,6 +45,7 @@ export function facts(report: Report, data: Imported, now: number): [string, str
     ['Period', `1 January ${report.year} to 31 December ${report.year}, Lagos time`],
     ['Made', `${stamp(now)} Lagos time, from data read ${stamp(data.importedAt)}`],
     ['History found from', data.earliest ? lagosDate(data.earliest) + (data.truncated ? ' (older activity exists that was not read)' : '') : 'None'],
+    ...(data.unread ? [['Transactions that could not be read', String(data.unread)] as [string, string]] : []),
     ['Sales found', String(c.disposals)],
     ['Sales in the naira total', String(c.counted)],
     ['Sales left out', String(c.excluded)],
@@ -124,6 +125,7 @@ export async function pdf(report: Report, data: Imported, now: number): Promise<
     y = H - M
     if (withHeader) header()
   }
+  const two = (s: string) => (/^-?\d/.test(s) ? new Decimal(s).toDecimalPlaces(2, Decimal.ROUND_HALF_EVEN).toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ',') : s)
   fresh(false)
   text('Offset', M, { f: bold, size: 18, color: green })
   y -= 18
@@ -132,7 +134,7 @@ export async function pdf(report: Report, data: Imported, now: number): Promise<
   for (const [k, v] of facts(report, data, now)) {
     const total = k.startsWith('Net')
     text(k, M, { color: soft, size: 9 })
-    text(v, M + 250, { f: total ? bold : sans, size: 9 })
+    text(k.endsWith('(NGN)') ? two(v) : v, M + 250, { f: total ? bold : sans, size: 9 })
     if (total) { page.drawLine({ start: { x: M + 250, y: y - 4 }, end: { x: M + 400, y: y - 4 }, thickness: 0.6, color: ink }); page.drawLine({ start: { x: M + 250, y: y - 6.5 }, end: { x: M + 400, y: y - 6.5 }, thickness: 0.6, color: ink }) }
     y -= 14
   }
@@ -140,13 +142,12 @@ export async function pdf(report: Report, data: Imported, now: number): Promise<
   for (const m of METHOD) for (const l of wrap(m, sans, 8, W - 2 * M)) { text(l, M, { color: soft }); y -= 11 }
   fresh(true)
   const rows = sheet(report, data)
-  const two = (s: string) => (/^-?\d/.test(s) ? new Decimal(s).toDecimalPlaces(2, Decimal.ROUND_HALF_EVEN).toFixed(2).replace(/\B(?=(\d{3})+\.)/g, ',') : s)
   if (!rows.length) text(`No sales found for ${report.year}.`, M)
   for (const r of rows) {
     const notes = wrap([r.costSource === 'Entered by you' || r.costSource.includes('Entered') ? `${r.costSource}.` : '', `Acquired ${r.acquired || 'not known'}.`, r.notes.replace(/[A-Z_]+: /g, '')].filter(Boolean).join(' '), sans, 6.5, 120)
     const h = Math.max(20, notes.length * 8 + 6)
     if (y - h < M + 20) fresh(true)
-    const vals = [r.date, r.token || `${r.mint.slice(0, 4)}...${r.mint.slice(-4)}`, two(r.quantity) === '0.00' ? r.quantity.slice(0, 14) : two(r.quantity), two(r.proceedsUsd), two(r.costUsd), two(r.resultUsd), r.rate === AWAITING ? 'Awaiting' : two(r.rate), r.resultNgn === AWAITING ? 'Awaiting review' : two(r.resultNgn), r.counted]
+    const vals = [r.date, r.token || `${r.mint.slice(0, 4)}...${r.mint.slice(-4)}`, new Decimal(r.quantity).lt(1) ? new Decimal(r.quantity).toSignificantDigits(5).toFixed() : two(r.quantity), two(r.proceedsUsd), two(r.costUsd), two(r.resultUsd), r.rate === AWAITING ? 'Awaiting' : two(r.rate), r.resultNgn === AWAITING ? 'Awaiting review' : two(r.resultNgn), r.counted]
     let x = M
     vals.forEach((v, i) => { const [, w, right] = cols[i]!; const t = fit(v, sans, 7.5, w - 5); text(t, x + (right ? 0 : 4), { size: 7.5, right: right ? x + w : undefined, f: i === 7 ? bold : sans }); x += w })
     const top = y

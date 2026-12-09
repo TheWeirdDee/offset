@@ -13,9 +13,9 @@ async function pace(method: string) {
   if (at > now) await wait(at - now)
 }
 
-export async function rpc(method: string, params: unknown[]): Promise<any> {
+export async function rpc(method: string, params: unknown[], tries = 6): Promise<any> {
   await pace(method)
-  const { body } = await getJson(url(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }, 'Solana', 6)
+  const { body } = await getJson(url(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }, 'Solana', tries)
   if (body?.error) throw new Upstream('BAD', `Solana: ${String(body.error.message).slice(0, 160)}`)
   return body?.result
 }
@@ -24,11 +24,13 @@ export async function signatures(address: string, before?: string): Promise<Sig[
   const r = await rpc('getSignaturesForAddress', [address, { limit: 1000, ...(before ? { before } : {}) }])
   return (r ?? []).map((s: any) => ({ signature: s.signature, slot: s.slot, time: s.blockTime ?? 0 }))
 }
+const BUDGET_MS = 40_000 // well inside the function's own limit, so a slow endpoint returns what it has
 /** Version 1 must be allowed: most mainnet traffic is v1 and a lower ceiling returns an error instead. */
 export async function facts(wallet: string, sigs: string[]): Promise<{ facts: TxFact[]; missing: string[] }> {
   const missing: string[] = []
+  const stop = Date.now() + BUDGET_MS
   const got = await pool(sigs, 5, async (s) => {
-    const raw = await rpc('getTransaction', [s, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1 }])
+    const raw = Date.now() > stop ? null : await rpc('getTransaction', [s, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1 }], 3).catch(() => null)
     const parsed = raw && RpcTransaction.safeParse(raw)
     if (!parsed?.success) {
       missing.push(s)
