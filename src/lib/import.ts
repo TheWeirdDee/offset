@@ -15,7 +15,7 @@ export type Source = {
 }
 export type Progress = { step: 'find' | 'coingecko' | 'read' | 'repair' | 'price' | 'done'; done: number; total: number }
 export type Imported = {
-  version: 1
+  version: 2
   address: string
   importedAt: number
   facts: TxFact[]
@@ -190,7 +190,7 @@ export async function runImport(address: string, src: Source, now: number, onPro
   }
   onProgress({ step: 'done', done: 1, total: 1 })
   return {
-    version: 1, address, importedAt: now, facts: all, valuations, tokens, earliest: all[0]?.time ?? null, truncated, unread: unread.size,
+    version: 2, address, importedAt: now, facts: all, valuations, tokens, earliest: all[0]?.time ?? null, truncated, unread: unread.size,
     fromCoinGecko: wanted.filter((s) => facts.has(s)).length, drops: extra.size - wanted.length, coingecko,
   }
 }

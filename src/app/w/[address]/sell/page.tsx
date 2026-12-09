@@ -152,6 +152,7 @@ export default function Sell() {
                     <div><dt>At least</dt><dd><Dollars value={dollars(got.q.minOut)} plain /></dd></div>
                     <div><dt>Lost to moving the price</dt><dd className="num">{got.impact < 0.001 ? 'under 0.1%' : `${(got.impact * 100).toFixed(1)}%`}</dd></div>
                     {r && <div className="total"><dt>Change to your {w.report.year} result</dt><dd><Dollars value={r} />{rate && <small>about {naira(r)}</small>}</dd></div>}
+                    {r && w.report.coverage.counted > 0 && <div><dt>Counted result after</dt><dd><Dollars value={w.report.usd.net.add(r)} /><small>now <Dollars value={w.report.usd.net} /></small></dd></div>}
                   </dl>
                 )}
                 {i.why === 'ok' && (

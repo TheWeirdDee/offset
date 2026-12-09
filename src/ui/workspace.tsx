@@ -68,7 +68,7 @@ export function Workspace({ address, children }: { address: string; children: Re
       const [saved, costs] = await Promise.all([get<Imported>(key).catch(() => undefined), get<Entry[]>(entryKey).catch(() => undefined)])
       if (!live) return
       if (costs) setEntries(costs)
-      if (saved?.version === 1) setData(saved)
+      if (saved?.version === 2) setData(saved)
       else load()
     })()
     return () => {
