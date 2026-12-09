@@ -2,12 +2,13 @@
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
-import { amount, day, plural, REASON, REPORT_YEAR, tokenName } from '@/lib/words.ts'
-import { Credit, Dollars, Empty, Naira } from '@/ui/bits.tsx'
+import { lagosDate } from '@/engine/fx.ts'
+import { amount, day, plural, REASON, REPORT_YEAR, tokenName, txLink } from '@/lib/words.ts'
+import { Credit, Dollars, Empty, Naira, Out } from '@/ui/bits.tsx'
 import { useReady } from '@/ui/workspace.tsx'
 
 function List() {
-  const { report, data, address } = useReady()
+  const { report, data, address, ledger } = useReady()
   const show = useSearchParams().get('show') ?? 'all'
   const path = usePathname()
   const router = useRouter()
@@ -15,6 +16,7 @@ function List() {
   const all = report.rows.filter((r) => !r.stablecoin).reverse()
   const rows = all.filter((r) => (show === 'in' ? r.counted : show === 'out' ? !r.counted : true))
   const c = report.coverage
+  const other = ledger.reviews.filter((r) => (r.reason === 'TRANSFER_OUT' || r.reason === 'UNSUPPORTED_ACTIVITY') && lagosDate(r.time).startsWith(`${REPORT_YEAR}-`)).reverse()
   return (
     <>
       <h1>Sales in {REPORT_YEAR}</h1>
@@ -53,6 +55,20 @@ function List() {
       )}
       {rows.length > limit && <button onClick={() => setLimit(limit + 100)}>Show more ({plural(rows.length - limit, 'sale')} left)</button>}
       {c.stablecoin > 0 && <p className="help">{plural(c.stablecoin, 'swap')} out of dollar stablecoins {c.stablecoin === 1 ? 'isn’t' : 'aren’t'} listed. The guidelines measure those against the dollar, so the result is normally nil.</p>}
+      {other.length > 0 && (
+        <details className="other">
+          <summary>{plural(other.length, 'transaction')} not treated as {other.length === 1 ? 'a sale' : 'sales'}</summary>
+          <p className="help">Some of these may be sales that only you or your accountant can recognise.</p>
+          <ul className="lots">
+            {other.map((r) => (
+              <li key={`${r.signature}${r.reason}`}>
+                <span><b>{r.mints.map((m) => tokenName(data.tokens, m)).join(' and ')}</b><small>{day(r.time)}. {REASON[r.reason][1]}</small></span>
+                <span className="figures"><small><Out href={txLink(r.signature)}>See it</Out></small></span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <Credit />
     </>
   )

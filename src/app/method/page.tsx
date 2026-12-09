@@ -36,7 +36,7 @@ export default function Method() {
         <li>The dollar stablecoin on one side of the trade, at $1. <G s="9.1.1(2)" /></li>
         <li>CoinGecko’s record of that exact trade.</li>
         <li>CoinGecko’s SOL price, within an hour.</li>
-        <li>CoinGecko’s price from the token’s pool, at most 15 minutes before.</li>
+        <li>CoinGecko’s price from the token’s main pool, at most 15 minutes before.</li>
         <li>CoinGecko’s price for a listed token, within an hour.</li>
       </ol>
       <p>If none fits, the trade is left out. The guidelines say prices must come from a source the revenue service has approved. <G s="9.2(2)" /> We found no published list as of 9 December 2026, so CoinGecko’s prices are unconfirmed and your result is an estimate.</p>

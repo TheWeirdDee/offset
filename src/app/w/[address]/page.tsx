@@ -2,6 +2,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { lagosDate } from '@/engine/fx.ts'
 import { daysLeft, day, moment, plural, REPORT_YEAR } from '@/lib/words.ts'
 import { Credit, Empty, Naira } from '@/ui/bits.tsx'
 import { useReady } from '@/ui/workspace.tsx'
@@ -14,6 +15,7 @@ export default function Result() {
   const { report, data, address } = w
   const c = report.coverage
   const needCost = report.rows.filter((r) => !r.stablecoin && r.lots.some((l) => l.issue === 'UNKNOWN_BASIS_INBOUND' || l.issue === 'MISSING_OPENING_LOTS')).length
+  const odd = w.ledger.reviews.filter((r) => (r.reason === 'TRANSFER_OUT' || r.reason === 'UNSUPPORTED_ACTIVITY') && lagosDate(r.time).startsWith(`${REPORT_YEAR}-`)).length
   const empty = data.facts.length === 0
   return (
     <>
@@ -34,6 +36,7 @@ export default function Result() {
       ) : c.disposals === 0 ? (
         <Empty title={data.unread > 0 ? `No ${REPORT_YEAR} sales found so far` : `No sales in ${REPORT_YEAR}`}>
           <p>You only have a result once you sell or swap something. Holding doesn’t count.</p>
+          {odd > 0 && <p><Link href={`/w/${address}/trades`}>See what wasn’t treated as a sale</Link></p>}
         </Empty>
       ) : (
         <>

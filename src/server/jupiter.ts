@@ -85,7 +85,8 @@ export type Built =
 export async function buildSwap(a: { wallet: string; mint: string; raw: string; minOut: string }): Promise<Built> {
   const { quote: q, build } = await quote(a.wallet, a.mint, a.raw)
   if (!q.ok || !build) return { state: 'changed', quote: q }
-  if (BigInt(q.minOut) < BigInt(a.minOut)) return { state: 'changed', quote: q }
+  // Prices tick constantly. The review step shows the new minimum either way; only a real drop interrupts.
+  if (BigInt(q.minOut) * 100n < BigInt(a.minOut) * 99n) return { state: 'changed', quote: q }
   const simulate = async (tx: string) => (await rpc('simulateTransaction', [tx, { encoding: 'base64', sigVerify: false, commitment: 'confirmed' }])).value
   const trial = await simulate(assemble(build, a.wallet, 1_400_000))
   if (trial.err) {
