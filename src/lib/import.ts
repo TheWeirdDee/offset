@@ -1,0 +1,199 @@
+import { Decimal } from 'decimal.js'
+import { gapAccounts, type TxFact } from '../engine/history.ts'
+import type { Valuation } from '../engine/types.ts'
+import type { CgPage, CgTrade } from '../server/coingecko.ts'
+import type { PriceAsk, WireValuation } from '../server/prices.ts'
+import type { Sig } from '../server/rpc.ts'
+import { KNOWN, STABLECOINS, type Tokens } from './tokens.ts'
+
+/** Where data comes from: the app's own API in the browser, direct calls in scripts. */
+export type Source = {
+  signatures(address: string, before?: string): Promise<Sig[]>
+  walletPage(kind: 'transfers' | 'trades', address: string, from: number, to: number, cursor?: string): Promise<CgPage>
+  facts(address: string, signatures: string[]): Promise<{ facts: TxFact[]; missing: string[] }>
+  prices(asks: PriceAsk[]): Promise<WireValuation[]>
+}
+export type Progress = { step: 'find' | 'coingecko' | 'read' | 'repair' | 'price' | 'done'; done: number; total: number }
+export type Imported = {
+  version: 1
+  address: string
+  importedAt: number
+  facts: TxFact[]
+  valuations: Record<string, WireValuation>
+  tokens: Tokens
+  earliest: number | null
+  /** older activity exists that was not read */
+  truncated: boolean
+  unread: number
+  /** transactions only CoinGecko knew about */
+  fromCoinGecko: number
+  /** unsolicited deposits of tokens this wallet never sold */
+  drops: number
+  coingecko: 'ok' | string
+}
+
+const DAY = 86400
+export const MAX_TX = 3000
+const START_2026 = Date.UTC(2026, 0, 1) / 1000 - 3600 // Lagos midnight
+
+/** Windows of at most 30 days that share an edge, so nothing falls between two of them. */
+export function windows(from: number, to: number): [number, number][] {
+  const out: [number, number][] = []
+  const lo = Math.floor(from / 60) * 60
+  for (let hi = Math.floor(to / 60) * 60; hi > lo; hi -= 30 * DAY) out.push([Math.max(hi - 30 * DAY, lo), hi])
+  return out
+}
+
+/**
+ * The dollar value CoinGecko recorded for this trade. A routed swap is several hops, so only the hops
+ * that start from the token sold (or end at the token bought) count, and they must add up to the
+ * quantity the chain shows.
+ */
+export function tradeValue(trades: CgTrade[], out: { mint: string; amount: Decimal }, inn: { mint: string; amount: Decimal }): { usd: Decimal; pool: string; at: number } | null {
+  for (const [mint, amount, side] of [[out.mint, out.amount, 'from'], [inn.mint, inn.amount, 'to']] as const) {
+    const hops = trades.filter((t) => t[side] === mint)
+    if (!hops.length) continue
+    const qty = hops.reduce((s, t) => s.add(side === 'from' ? t.fromAmount : t.toAmount), new Decimal(0))
+    if (qty.sub(amount).abs().gt(amount.mul('0.02'))) continue
+    const usd = hops.reduce((s, t) => s.add(t.usd), new Decimal(0))
+    if (usd.gt(0)) return { usd, pool: hops[0]!.pool, at: hops[0]!.time }
+  }
+  return null
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : 'CoinGecko is not available')
+
+export async function runImport(address: string, src: Source, now: number, onProgress: (p: Progress) => void, prior?: Imported): Promise<Imported> {
+  const order = new Map<string, number>() // rank among same-slot transactions
+  const tokens: Tokens = { ...KNOWN }
+  let truncated = false
+
+  // 1. Every transaction that names the wallet.
+  const sigs: Sig[] = []
+  for (let before: string | undefined; ; before = sigs.at(-1)!.signature) {
+    onProgress({ step: 'find', done: sigs.length, total: 0 })
+    const page = await src.signatures(address, before)
+    sigs.push(...page)
+    if (page.length < 1000) break
+    if (sigs.length >= MAX_TX) {
+      truncated = true
+      break
+    }
+  }
+  sigs.forEach((s, i) => order.set(s.signature, -i))
+
+  // 2. CoinGecko: trade values, names, and token deposits that never name the wallet.
+  const trades = new Map<string, CgTrade>()
+  const extra = new Map<string, string>() // signature -> mint
+  let coingecko: Imported['coingecko'] = 'ok'
+  const oldest = Math.min(sigs.at(-1)?.time || now, START_2026)
+  const jobs = windows(Math.max(oldest, now - 4 * 365 * DAY), now).flatMap(([a, b]) => (['trades', 'transfers'] as const).map((k) => [k, a, b] as const))
+  let next = 0
+  let finished = 0
+  const coingeckoWorker = async () => {
+    while (next < jobs.length) {
+      const [kind, a, b] = jobs[next++]!
+      let cursor: string | undefined
+      for (let pages = 0; pages < 60; pages++) {
+        const p = await src.walletPage(kind, address, a, b, cursor)
+        for (const t of p.trades) trades.set(t.id, t)
+        for (const s of p.signatures) if (!order.has(s.signature)) extra.set(s.signature, s.mint)
+        Object.assign(tokens, p.tokens)
+        if (!p.next) break
+        cursor = p.next
+      }
+      onProgress({ step: 'coingecko', done: ++finished, total: jobs.length })
+    }
+  }
+  try {
+    await Promise.all([1, 2, 3, 4].map(coingeckoWorker))
+  } catch (e) {
+    next = jobs.length
+    coingecko = message(e)
+  }
+
+  // 3. Read each transaction from Solana.
+  // A refresh keeps what it already read, so a transaction can only ever be counted once.
+  const facts = new Map<string, TxFact>(prior?.facts.map((f) => [f.signature, f]))
+  const unread = new Set<string>()
+  const read = async (asked: string[], step: 'read' | 'repair') => {
+    const list = asked.filter((s) => !facts.has(s))
+    const batches = Array.from({ length: Math.ceil(list.length / 20) }, (_, i) => list.slice(i * 20, i * 20 + 20))
+    let i = 0
+    let done = 0
+    onProgress({ step, done: 0, total: list.length })
+    const worker = async () => {
+      while (i < batches.length) {
+        const b = batches[i++]!
+        const r = await src.facts(address, b)
+        for (const f of r.facts) facts.set(f.signature, f)
+        for (const m of r.missing) unread.add(m)
+        onProgress({ step, done: (done += b.length), total: list.length })
+      }
+    }
+    await Promise.all([worker(), worker()])
+  }
+  await read([...order.keys()].slice(0, MAX_TX), 'read')
+  // Wallets collect thousands of unsolicited token drops. One matters only if that token ever left.
+  const spent = new Set<string>()
+  for (const f of facts.values()) for (const a of f.accounts) if (a.post < a.pre) spent.add(a.mint)
+  const wanted = [...extra].filter(([, mint]) => spent.has(mint)).map(([s]) => s)
+  if (wanted.length) await read(wanted.slice(0, 600), 'read')
+  const sorted = () => [...facts.values()].sort((a, b) => a.slot - b.slot || (order.get(a.signature) ?? 1) - (order.get(b.signature) ?? 1))
+
+  // 4. A balance that jumped means a missed transaction. Ask that token account directly.
+  const gaps = [...gapAccounts(sorted())].filter((a) => a !== address).slice(0, 25)
+  const found = new Set<string>()
+  for (const [i, account] of gaps.entries()) {
+    onProgress({ step: 'repair', done: i, total: gaps.length })
+    for (const s of await src.signatures(account)) if (!facts.has(s.signature) && !unread.has(s.signature)) found.add(s.signature)
+  }
+  if (found.size) await read([...found].slice(0, 400), 'repair')
+
+  // 5. Price each swap.
+  const all = sorted()
+  for (const f of all) for (const [m, d] of Object.entries(f.decimals)) tokens[m] ??= { symbol: '', name: '', decimals: d }
+  const bySig = new Map<string, CgTrade[]>()
+  for (const t of trades.values()) bySig.set(t.signature, [...(bySig.get(t.signature) ?? []), t])
+  const valuations: Imported['valuations'] = {}
+  const asks: PriceAsk[] = []
+  for (const f of all) {
+    if (f.what.kind !== 'swap') continue
+    const leg = (x: { mint: string; raw: bigint }) => ({ mint: x.mint, raw: x.raw.toString(), decimals: f.decimals[x.mint] ?? tokens[x.mint]?.decimals ?? 0 })
+    const out = leg(f.what.out)
+    const inn = leg(f.what.in)
+    const amount = (l: typeof out) => new Decimal(l.raw).div(new Decimal(10).pow(l.decimals))
+    const dollar = [out, inn].find((l) => STABLECOINS.has(l.mint))
+    if (dollar) {
+      valuations[f.signature] = { ok: true, usd: amount(dollar).toString(), source: `${tokens[dollar.mint]?.symbol ?? 'Stablecoin'} amount at $1`, observedAt: f.time, granularity: 'this transaction' }
+      continue
+    }
+    const had = prior?.valuations[f.signature]
+    if (had?.ok) {
+      valuations[f.signature] = had
+      continue
+    }
+    const t = tradeValue(bySig.get(f.signature) ?? [], { mint: out.mint, amount: amount(out) }, { mint: inn.mint, amount: amount(inn) })
+    if (t) valuations[f.signature] = { ok: true, usd: t.usd.toString(), source: 'CoinGecko trade record', observedAt: t.at, granularity: 'this trade', ref: t.pool }
+    else asks.push({ signature: f.signature, time: f.time, legs: [out, inn] })
+  }
+  for (let i = 0; i < asks.length; i += 25) {
+    onProgress({ step: 'price', done: i, total: asks.length })
+    const part = asks.slice(i, i + 25)
+    try {
+      const got = await src.prices(part)
+      got.forEach((v, j) => (valuations[part[j]!.signature] = v))
+    } catch (e) {
+      coingecko = message(e)
+      break // the rest stay unpriced, and say so
+    }
+  }
+  onProgress({ step: 'done', done: 1, total: 1 })
+  return {
+    version: 1, address, importedAt: now, facts: all, valuations, tokens, earliest: all[0]?.time ?? null, truncated, unread: unread.size,
+    fromCoinGecko: wanted.filter((s) => facts.has(s)).length, drops: extra.size - wanted.length, coingecko,
+  }
+}
+
+export const revive = (v: WireValuation | undefined): Valuation =>
+  !v ? { ok: false, reason: 'NO_PRICE', detail: 'Not priced yet.' } : v.ok ? { ...v, usd: new Decimal(v.usd) } : v

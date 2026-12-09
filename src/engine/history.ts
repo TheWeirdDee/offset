@@ -1,56 +1,85 @@
-import { classify, DUST_LAMPORTS, type RpcTransaction } from './classify.ts'
-import { SOL, type LedgerEvent, type Valuation } from './types.ts'
+import { classify, DUST_LAMPORTS, type Classified, type RpcTransaction } from './classify.ts'
+import { SOL, type EnteredLot, type LedgerEvent, type Valuation } from './types.ts'
 
 export type Swap = { signature: string; time: number; slot: number; out: { mint: string; raw: bigint }; in: { mint: string; raw: bigint } }
 
+/** The part of a transaction that concerns one wallet. Small enough to keep in the browser. */
+export type TxFact = {
+  signature: string
+  slot: number
+  time: number
+  accounts: { account: string; mint: string; pre: bigint; post: bigint }[]
+  decimals: Record<string, number>
+  what: Classified
+}
+
+export function toFact(tx: RpcTransaction, wallet: string): TxFact {
+  const keys = tx.transaction.message.accountKeys.map((k) => k.pubkey)
+  const accounts: TxFact['accounts'] = []
+  const decimals: Record<string, number> = { [SOL]: 9 }
+  const w = keys.indexOf(wallet)
+  if (w >= 0) accounts.push({ account: wallet, mint: SOL, pre: BigInt(tx.meta.preBalances[w]!), post: BigInt(tx.meta.postBalances[w]!) })
+  const tokens = new Map<number, { mint: string; pre: bigint; post: bigint }>()
+  for (const [list, side] of [[tx.meta.preTokenBalances, 'pre'], [tx.meta.postTokenBalances, 'post']] as const)
+    for (const b of list ?? []) {
+      if (b.owner !== wallet || b.mint === SOL) continue
+      decimals[b.mint] = b.uiTokenAmount.decimals
+      const t = tokens.get(b.accountIndex) ?? { mint: b.mint, pre: 0n, post: 0n }
+      t[side] = BigInt(b.uiTokenAmount.amount)
+      tokens.set(b.accountIndex, t)
+    }
+  for (const [i, t] of tokens) accounts.push({ account: keys[i]!, ...t })
+  return { signature: tx.transaction.signatures[0]!, slot: tx.slot, time: tx.blockTime ?? 0, accounts, decimals, what: classify(tx, wallet) }
+}
+
+/** Token accounts whose balance moved without a transaction we hold. */
+export function gapAccounts(facts: TxFact[]): Set<string> {
+  const last = new Map<string, bigint>()
+  const out = new Set<string>()
+  for (const f of facts)
+    for (const a of f.accounts) {
+      if (a.pre !== (last.get(a.account) ?? 0n)) out.add(a.account)
+      last.set(a.account, a.post)
+    }
+  return out
+}
+
 /**
- * Chain transactions, oldest first, to ledger events. Each transaction carries the balance before and
- * after it, so a balance that jumped between two of them proves something is missing from the history.
+ * Facts, oldest first, to ledger events. Each transaction carries the balance before and after it, so
+ * a balance that jumped between two of them proves something is missing from the history.
  */
-export function toEvents(txs: RpcTransaction[], wallet: string, valuate: (s: Swap) => Valuation): LedgerEvent[] {
+export function toEvents(facts: TxFact[], valuate: (s: Swap) => Valuation, entered: Record<string, EnteredLot[]> = {}): LedgerEvent[] {
   const events: LedgerEvent[] = []
-  const last = new Map<string, bigint>() // account -> balance after its latest transaction
+  const last = new Map<string, bigint>()
   const seen = new Set<string>()
 
-  txs.forEach((tx, order) => {
-    const signature = tx.transaction.signatures[0]!
-    if (seen.has(signature)) return
-    seen.add(signature)
-    const base = { signature, slot: tx.slot, order, time: tx.blockTime ?? 0 }
-    const keys = tx.transaction.message.accountKeys.map((k) => k.pubkey)
+  facts.forEach((f, order) => {
+    if (seen.has(f.signature)) return
+    seen.add(f.signature)
+    const base = { signature: f.signature, slot: f.slot, order, time: f.time }
+    const mine = (mint: string) => entered[`${f.signature}:${mint}`]
 
     const gaps = new Map<string, { delta: bigint; opening: boolean }>()
-    const check = (account: string, mint: string, pre: bigint, post: bigint) => {
-      const known = last.get(account)
-      last.set(account, post)
-      const delta = pre - (known ?? 0n)
-      if (delta === 0n) return
-      const had = gaps.get(mint)
-      gaps.set(mint, { delta: (had?.delta ?? 0n) + delta, opening: known === undefined && (had?.opening ?? true) })
+    for (const a of f.accounts) {
+      const known = last.get(a.account)
+      last.set(a.account, a.post)
+      const delta = a.pre - (known ?? 0n)
+      if (delta === 0n) continue
+      const had = gaps.get(a.mint)
+      gaps.set(a.mint, { delta: (had?.delta ?? 0n) + delta, opening: known === undefined && (had?.opening ?? true) })
     }
-    const w = keys.indexOf(wallet)
-    if (w >= 0) check(wallet, SOL, BigInt(tx.meta.preBalances[w]!), BigInt(tx.meta.postBalances[w]!))
-    const tokens = new Map<number, { mint: string; pre: bigint; post: bigint }>()
-    for (const [list, side] of [[tx.meta.preTokenBalances, 'pre'], [tx.meta.postTokenBalances, 'post']] as const)
-      for (const b of list ?? []) {
-        if (b.owner !== wallet || b.mint === SOL) continue
-        const t = tokens.get(b.accountIndex) ?? { mint: b.mint, pre: 0n, post: 0n }
-        t[side] = BigInt(b.uiTokenAmount.amount)
-        tokens.set(b.accountIndex, t)
-      }
-    for (const [i, t] of tokens) check(keys[i]!, t.mint, t.pre, t.post)
     for (const [mint, g] of gaps) {
       if (g.delta === 0n || (mint === SOL && g.delta > 0n && g.delta <= DUST_LAMPORTS)) continue
-      events.push({ ...base, kind: 'gap', mint, delta: g.delta, opening: g.opening })
+      events.push({ ...base, kind: 'gap', mint, delta: g.delta, opening: g.opening, entered: g.delta > 0n ? mine(mint) : undefined })
     }
 
-    const c = classify(tx, wallet)
+    const c = f.what
     switch (c.kind) {
       case 'swap':
-        events.push({ ...base, kind: 'swap', out: c.out, in: c.in, solCost: c.solCost, valuation: valuate({ signature, time: base.time, slot: tx.slot, out: c.out, in: c.in }) })
+        events.push({ ...base, kind: 'swap', out: c.out, in: c.in, solCost: c.solCost, valuation: valuate({ signature: f.signature, time: f.time, slot: f.slot, out: c.out, in: c.in }) })
         break
       case 'transfer_in':
-        events.push({ ...base, kind: 'transfer_in', asset: c.asset })
+        events.push({ ...base, kind: 'transfer_in', asset: c.asset, entered: mine(c.asset.mint) })
         if (c.fee > 0n) events.push({ ...base, kind: 'fee', asset: { mint: SOL, raw: c.fee } })
         break
       case 'transfer_out':

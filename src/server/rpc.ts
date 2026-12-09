@@ -1,0 +1,40 @@
+import { getJson, pool, Upstream, wait } from './upstream.ts'
+import { RpcTransaction } from '../engine/classify.ts'
+import { toFact, type TxFact } from '../engine/history.ts'
+
+const url = () => process.env.SOLANA_RPC_URL?.trim() || 'https://api.mainnet-beta.solana.com'
+/** The public endpoint allows 10 reads of each kind per 10 seconds. Anyone else's limit is far higher. */
+const gap = () => (url().includes('api.mainnet-beta.solana.com') ? 1050 : 60)
+const nextSlot = new Map<string, number>()
+async function pace(method: string) {
+  const now = Date.now()
+  const at = Math.max(now, nextSlot.get(method) ?? 0)
+  nextSlot.set(method, at + gap())
+  if (at > now) await wait(at - now)
+}
+
+export async function rpc(method: string, params: unknown[]): Promise<any> {
+  await pace(method)
+  const { body } = await getJson(url(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) }, 'Solana', 6)
+  if (body?.error) throw new Upstream('BAD', `Solana: ${String(body.error.message).slice(0, 160)}`)
+  return body?.result
+}
+export type Sig = { signature: string; slot: number; time: number }
+export async function signatures(address: string, before?: string): Promise<Sig[]> {
+  const r = await rpc('getSignaturesForAddress', [address, { limit: 1000, ...(before ? { before } : {}) }])
+  return (r ?? []).map((s: any) => ({ signature: s.signature, slot: s.slot, time: s.blockTime ?? 0 }))
+}
+/** Version 1 must be allowed: most mainnet traffic is v1 and a lower ceiling returns an error instead. */
+export async function facts(wallet: string, sigs: string[]): Promise<{ facts: TxFact[]; missing: string[] }> {
+  const missing: string[] = []
+  const got = await pool(sigs, 5, async (s) => {
+    const raw = await rpc('getTransaction', [s, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1 }])
+    const parsed = raw && RpcTransaction.safeParse(raw)
+    if (!parsed?.success) {
+      missing.push(s)
+      return null
+    }
+    return toFact(parsed.data, wallet)
+  })
+  return { facts: got.filter((f) => f !== null), missing }
+}

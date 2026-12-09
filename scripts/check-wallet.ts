@@ -33,3 +33,4 @@ for (const kind of ['transfers', 'trades']) {
 }
 const ohlcv = await get('/onchain/networks/solana/tokens/So11111111111111111111111111111111111111112/ohlcv/minute?before_timestamp=1767700000&limit=3&currency=usd')
 console.log('SOL minute price, January 2026', ohlcv.status, ohlcv.body?.data?.attributes?.ohlcv_list)
+export {}

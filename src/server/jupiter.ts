@@ -1,0 +1,99 @@
+import {
+  AccountRole, address, appendTransactionMessageInstructions, compileTransaction, compressTransactionMessageUsingAddressLookupTables, createTransactionMessage,
+  getBase58Decoder, getBase64EncodedWireTransaction, pipe, setTransactionMessageFeePayer, setTransactionMessageLifetimeUsingBlockhash, type Blockhash, type Instruction,
+} from '@solana/kit'
+import { z } from 'zod'
+import { USDC } from '../lib/tokens.ts'
+import { getJson, Upstream } from './upstream.ts'
+import { rpc } from './rpc.ts'
+
+const Ix = z.object({ programId: z.string(), accounts: z.array(z.object({ pubkey: z.string(), isSigner: z.boolean(), isWritable: z.boolean() })), data: z.string() })
+const Build = z.object({
+  inputMint: z.string(), outputMint: z.string(), inAmount: z.string(), outAmount: z.string(), otherAmountThreshold: z.string(), slippageBps: z.number(), priceImpactPct: z.string(),
+  routePlan: z.array(z.object({ swapInfo: z.object({ label: z.string() }) })),
+  computeBudgetInstructions: z.array(Ix), setupInstructions: z.array(Ix), swapInstruction: Ix, cleanupInstruction: Ix.nullish(), otherInstructions: z.array(Ix).nullish(),
+  addressesByLookupTableAddress: z.record(z.string(), z.array(z.string())).nullish(),
+  blockhashWithMetadata: z.object({ blockhash: z.array(z.number()), lastValidBlockHeight: z.number() }),
+})
+type Build = z.infer<typeof Build>
+export type Quote =
+  | { ok: true; mint: string; raw: string; out: string; minOut: string; impact: number; slippageBps: number; venues: string[]; at: number }
+  | { ok: false; mint: string; raw: string; at: number }
+
+/** What Offset will let a wallet sign. Anything else in a route stops the sale. */
+const ALLOWED = new Set([
+  'ComputeBudget111111111111111111111111111111', 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL', 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA',
+  'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb', '11111111111111111111111111111111', 'JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4',
+])
+const BUDGET = 'ComputeBudget111111111111111111111111111111'
+
+/** The /build route, because Jupiter adds its own fee to /order and not to this one. */
+export async function quote(wallet: string, mint: string, raw: string): Promise<{ quote: Quote; build: Build | null }> {
+  const at = Math.floor(Date.now() / 1000)
+  const key = process.env.JUPITER_API_KEY?.trim()
+  const q = new URLSearchParams({ inputMint: mint, outputMint: USDC, amount: raw, taker: wallet, slippageBps: '100' })
+  const { status, body } = await getJson(`https://api.jup.ag/swap/v2/build?${q}`, { headers: key ? { 'x-api-key': key } : {} }, 'Jupiter')
+  if (status === 400) return { quote: { ok: false, mint, raw, at }, build: null }
+  if (status !== 200) throw new Upstream('DOWN', 'Jupiter is not available')
+  const b = Build.safeParse(body)
+  if (!b.success || b.data.inputMint !== mint || b.data.outputMint !== USDC || b.data.inAmount !== raw) throw new Upstream('BAD', 'Jupiter sent something unexpected')
+  const d = b.data
+  return {
+    build: d,
+    quote: { ok: true, mint, raw, out: d.outAmount, minOut: d.otherAmountThreshold, impact: Math.abs(Number(d.priceImpactPct)), slippageBps: d.slippageBps, venues: [...new Set(d.routePlan.map((r) => r.swapInfo.label))], at },
+  }
+}
+
+const instruction = (ix: z.infer<typeof Ix>): Instruction => ({
+  programAddress: address(ix.programId),
+  accounts: ix.accounts.map((a) => ({ address: address(a.pubkey), role: a.isSigner ? (a.isWritable ? AccountRole.WRITABLE_SIGNER : AccountRole.READONLY_SIGNER) : a.isWritable ? AccountRole.WRITABLE : AccountRole.READONLY })),
+  data: Uint8Array.from(Buffer.from(ix.data, 'base64')),
+})
+const limitUnits = (units: number): z.infer<typeof Ix> => {
+  const data = Buffer.alloc(5)
+  data.writeUInt8(2, 0)
+  data.writeUInt32LE(units, 1)
+  return { programId: BUDGET, accounts: [], data: data.toString('base64') }
+}
+
+function assemble(b: Build, wallet: string, units: number): string {
+  const budget = b.computeBudgetInstructions.filter((ix) => Buffer.from(ix.data, 'base64')[0] !== 2)
+  const list = [limitUnits(units), ...budget, ...b.setupInstructions, b.swapInstruction, ...(b.cleanupInstruction ? [b.cleanupInstruction] : []), ...(b.otherInstructions ?? [])]
+  for (const ix of list) {
+    if (!ALLOWED.has(ix.programId)) throw new Upstream('BAD', 'The route included a program Offset does not recognise')
+    if (ix.accounts.some((a) => a.isSigner && a.pubkey !== wallet)) throw new Upstream('BAD', 'The route asked for another signature')
+  }
+  const tables = Object.fromEntries(Object.entries(b.addressesByLookupTableAddress ?? {}).map(([k, v]) => [address(k), v.map((a) => address(a))]))
+  const message = pipe(
+    createTransactionMessage({ version: 0 }),
+    (m) => setTransactionMessageFeePayer(address(wallet), m),
+    (m) => setTransactionMessageLifetimeUsingBlockhash({ blockhash: getBase58Decoder().decode(Uint8Array.from(b.blockhashWithMetadata.blockhash)) as Blockhash, lastValidBlockHeight: BigInt(b.blockhashWithMetadata.lastValidBlockHeight) }, m),
+    (m) => appendTransactionMessageInstructions(list.map(instruction), m),
+    (m) => compressTransactionMessageUsingAddressLookupTables(m, tables),
+  )
+  const wire = getBase64EncodedWireTransaction(compileTransaction(message))
+  if (Buffer.from(wire, 'base64').length > 1232) throw new Upstream('BAD', 'This sale is too large for one transaction')
+  return wire
+}
+
+export type Built =
+  | { state: 'ready'; tx: string; quote: Quote & { ok: true }; lastBlock: number; networkFeeLamports: string }
+  | { state: 'changed'; quote: Quote }
+  | { state: 'fails'; why: 'sol' | 'other'; quote: Quote }
+
+/** A fresh route for what was reviewed. A worse minimum than the one on screen goes back for review. */
+export async function buildSwap(a: { wallet: string; mint: string; raw: string; minOut: string }): Promise<Built> {
+  const { quote: q, build } = await quote(a.wallet, a.mint, a.raw)
+  if (!q.ok || !build) return { state: 'changed', quote: q }
+  if (BigInt(q.minOut) < BigInt(a.minOut)) return { state: 'changed', quote: q }
+  const simulate = async (tx: string) => (await rpc('simulateTransaction', [tx, { encoding: 'base64', sigVerify: false, commitment: 'confirmed' }])).value
+  const trial = await simulate(assemble(build, a.wallet, 1_400_000))
+  if (trial.err) {
+    const text = JSON.stringify(trial.err) + (trial.logs ?? []).join('\n')
+    return { state: 'fails', why: /InsufficientFundsFor(Fee|Rent)|insufficient lamports|AccountNotFound/i.test(text) ? 'sol' : 'other', quote: q }
+  }
+  const units = Math.min(1_400_000, Math.ceil(Number(trial.unitsConsumed) * 1.2) + 5000)
+  const priceIx = build.computeBudgetInstructions.map((ix) => Buffer.from(ix.data, 'base64')).find((d) => d[0] === 3)
+  const priority = priceIx ? (priceIx.readBigUInt64LE(1) * BigInt(units)) / 1_000_000n : 0n
+  return { state: 'ready', tx: assemble(build, a.wallet, units), quote: q, lastBlock: build.blockhashWithMetadata.lastValidBlockHeight, networkFeeLamports: (5000n + priority).toString() }
+}

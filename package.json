@@ -6,18 +6,36 @@
     "node": ">=22"
   },
   "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check:fx": "node scripts/check-fx.ts",
     "check:wallet": "node --env-file=.env scripts/check-wallet.ts",
+    "check:import": "node --env-file=.env scripts/check-import.ts",
     "check:rpc": "node scripts/check-rpc.ts JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA"
   },
   "dependencies": {
+    "@solana/kit": "^8.6.0",
+    "@solana/wallet-standard-features": "^1.5.0",
+    "@wallet-standard/app": "^1.1.1",
+    "@wallet-standard/base": "^1.1.1",
+    "@wallet-standard/features": "^1.1.1",
     "decimal.js": "^10.6.0",
+    "idb-keyval": "^6.3.0",
+    "next": "^16.5.1",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "playwright": "^1.65.2",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

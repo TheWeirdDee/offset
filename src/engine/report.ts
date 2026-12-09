@@ -4,14 +4,26 @@ import type { Ledger } from './ledger.ts'
 import { fxFor, lagosDate, type Fx, type FxTable } from './fx.ts'
 
 export type Row = Disposal & { fx: Fx; resultNgn: Decimal | null; counted: boolean; excludedFor: Reason[] }
-type Sum = { gains: Decimal; losses: Decimal; net: Decimal }
+export type Sum = { gains: Decimal; losses: Decimal; net: Decimal }
 export type Report = {
   year: number
   rows: Row[]
   /** Only rows with a USD result AND an official rate. */
   ngn: Sum
   usd: Sum
-  coverage: { disposals: number; counted: number; excluded: number; stablecoin: number; reasons: Partial<Record<Reason, number>> }
+  coverage: {
+    disposals: number
+    counted: number
+    excluded: number
+    /** has a dollar result, waiting only for an exchange rate */
+    awaitingFx: number
+    /** counted, but missing history could change which lots were sold */
+    orderUncertain: number
+    /** counted, using a cost the user typed in */
+    entered: number
+    stablecoin: number
+    reasons: Partial<Record<Reason, number>>
+  }
 }
 
 const sum = (xs: Decimal[]): Sum => {
@@ -42,6 +54,24 @@ export function buildReport(ledger: Ledger, fx: FxTable, year: number, now: numb
     year, rows,
     ngn: sum(counted.map((r) => r.resultNgn!)),
     usd: sum(counted.map((r) => r.resultUsd!)),
-    coverage: { disposals: trades.length, counted: counted.length, excluded: trades.length - counted.length, stablecoin: rows.length - trades.length, reasons },
+    coverage: {
+      disposals: trades.length, counted: counted.length, excluded: trades.length - counted.length,
+      awaitingFx: trades.filter((r) => r.resultUsd !== null && !r.fx.ok).length,
+      orderUncertain: counted.filter((r) => r.orderUncertain).length,
+      entered: counted.filter((r) => r.lots.some((l) => l.basis === 'entered')).length,
+      stablecoin: rows.length - trades.length, reasons,
+    },
   }
+}
+
+/** Stops an export if a missing rate or cost ever turned into a number. */
+export function assertReport(r: Report): Report {
+  for (const row of r.rows) {
+    if (!row.fx.ok && row.resultNgn !== null) throw new Error(`Naira shown without a rate: ${row.signature}`)
+    if (row.resultUsd === null && row.resultNgn !== null) throw new Error(`Naira shown without a dollar result: ${row.signature}`)
+    if (row.counted && (row.resultNgn === null || row.issues.length)) throw new Error(`Counted without a full result: ${row.signature}`)
+  }
+  const total = r.rows.filter((x) => x.counted).reduce((s, x) => s.add(x.resultNgn!), new Decimal(0))
+  if (!total.eq(r.ngn.net)) throw new Error('Total does not match its rows')
+  return r
 }

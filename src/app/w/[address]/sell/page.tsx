@@ -1,0 +1,182 @@
+'use client'
+import { Decimal } from 'decimal.js'
+import { get } from 'idb-keyval'
+import Link from 'next/link'
+import { useCallback, useEffect, useState } from 'react'
+import { SOL } from '@/engine/types.ts'
+import { api, ApiError } from '@/lib/api.ts'
+import { plan } from '@/lib/plan.ts'
+import { STABLECOINS } from '@/lib/tokens.ts'
+import { amount, ngn, plural, usd } from '@/lib/words.ts'
+import type { Holding } from '@/server/coingecko.ts'
+import type { Quote } from '@/server/jupiter.ts'
+import { Credit, Dollars, Empty } from '@/ui/bits.tsx'
+import { Pending, pendingKey, SaleDialog, type PendingSale } from '@/ui/sale.tsx'
+import { useReady } from '@/ui/workspace.tsx'
+
+/** A quote is refused at 10% price impact, or when it pays 10% less than CoinGecko's price. */
+const MAX_IMPACT = 0.1
+
+type Item = { h: Holding; cost: Decimal | null; worth: Decimal | null; why: 'ok' | 'cost' | 'changed' }
+type Checked = { q: Quote; acceptable: boolean; proceeds: Decimal | null; impact: number; at: number } | 'busy' | { error: string }
+const dollars = (raw: string) => new Decimal(raw).div(1e6)
+
+export default function Sell() {
+  const w = useReady()
+  const { ledger, data, address, fx } = w
+  const [holdings, setHoldings] = useState<Holding[] | null>(null)
+  const [error, setError] = useState<ApiError | null>(null)
+  const [quotes, setQuotes] = useState<Record<string, Checked>>({})
+  const [target, setTarget] = useState(0)
+  const [selling, setSelling] = useState<Item | null>(null)
+  const [pending, setPending] = useState<PendingSale | null>(null)
+  const [checking, setChecking] = useState(false)
+
+  const loadHoldings = useCallback(() => {
+    setError(null)
+    api<Holding[]>(`/api/holdings?address=${address}`).then(setHoldings, (e) => setError(e instanceof ApiError ? e : new ApiError('DOWN', 'Something went wrong.')))
+  }, [address])
+  useEffect(loadHoldings, [loadHoldings])
+  useEffect(() => {
+    get<PendingSale>(pendingKey(address)).then((p) => p && setPending(p)).catch(() => {})
+  }, [address])
+
+  const latest = [...fx].filter(([, v]) => 'rate' in v).sort(([a], [b]) => b.localeCompare(a))[0]
+  const rate = latest && 'rate' in latest[1] ? { date: latest[0], rate: latest[1].rate } : null
+  const naira = (d: Decimal) => (rate ? ngn(d.mul(rate.rate), 0) : null)
+
+  const check = useCallback(async (i: Item) => {
+    setQuotes((q) => ({ ...q, [i.h.mint]: 'busy' }))
+    try {
+      const q = await api<Quote>(`/api/quote?wallet=${address}&mint=${i.h.mint}&raw=${i.h.raw}`)
+      const proceeds = q.ok ? dollars(q.out) : null
+      const shortfall = proceeds && i.worth?.gt(0) ? 1 - proceeds.div(i.worth).toNumber() : 0
+      const impact = q.ok ? Math.max(q.impact, shortfall) : 1
+      setQuotes((x) => ({ ...x, [i.h.mint]: { q, proceeds, impact, acceptable: q.ok && impact < MAX_IMPACT, at: Date.now() } }))
+    } catch (e) {
+      setQuotes((x) => ({ ...x, [i.h.mint]: { error: e instanceof ApiError ? e.message : 'Something went wrong.' } }))
+    }
+  }, [address])
+
+  if (error) return <><h1>What a sale could change</h1><Empty title="Can’t see what you hold right now"><p>{error.message}. Offset uses CoinGecko for your balances and prices.</p><button className="primary" onClick={loadHoldings}>Try again</button></Empty></>
+  if (!holdings) return <><h1>What a sale could change</h1><p className="help" role="status">Checking what you hold…</p></>
+
+  const items: Item[] = holdings
+    .filter((h) => !h.native && h.mint !== SOL && !STABLECOINS.has(h.mint) && h.raw !== '0')
+    .map((h) => {
+      const lots = ledger.lots.get(h.mint) ?? []
+      const held = lots.reduce((n, l) => n + l.raw, 0n)
+      const known = lots.length > 0 && lots.every((l) => l.costUsd !== null)
+      return {
+        h, worth: h.valueUsd ? new Decimal(h.valueUsd) : null,
+        cost: known && held === BigInt(h.raw) ? lots.reduce((s, l) => s.add(l.costUsd!), new Decimal(0)) : null,
+        why: held !== BigInt(h.raw) && known ? 'changed' : known ? 'ok' : 'cost',
+      }
+    })
+  // With a known cost first, then what is worth something. The rest is spam, and is folded away.
+  const main = items.filter((i) => i.why === 'ok' || (i.worth?.gte(1) ?? false)).sort((a, b) => Number(b.why === 'ok') - Number(a.why === 'ok') || Number(b.worth ?? 0) - Number(a.worth ?? 0))
+  const rest = items.length - main.length
+  const under = main.filter((i) => i.why === 'ok' && i.worth && i.worth.lt(i.cost!))
+  const result = (i: Item) => {
+    const c = quotes[i.h.mint]
+    return c && c !== 'busy' && 'q' in c && c.acceptable && c.proceeds && i.cost ? c.proceeds.sub(i.cost) : null
+  }
+  const ready = under.map((i) => ({ i, r: result(i) })).filter((x): x is { i: Item; r: Decimal } => x.r !== null && x.r.lt(0))
+  const max = ready.reduce((s, x) => s + x.r.abs().toNumber(), 0)
+  const unchecked = under.filter((i) => !quotes[i.h.mint])
+  const p = plan(Math.min(target, max), ready.map((x) => ({ mint: x.i.h.mint, loss: x.r.abs().toNumber(), impact: (quotes[x.i.h.mint] as { impact: number }).impact })))
+  const blocked = new Set(pending ? [pending.mint] : [])
+
+  const checkAll = async () => {
+    setChecking(true)
+    for (const i of unchecked) {
+      await check(i)
+      await new Promise((r) => setTimeout(r, 2100)) // Jupiter allows one quote every two seconds without a key
+    }
+    setChecking(false)
+  }
+
+  return (
+    <>
+      <h1>What a sale could change</h1>
+      <p className="help">If you sell something for less than you paid, that loss can reduce this year’s gains. Losses you don’t use carry forward, so there’s no need to rush. This is a preview, not advice to sell.</p>
+      {pending && <Pending sale={pending} onDone={() => { setPending(null); w.refresh(); loadHoldings() }} />}
+
+      {under.length > 0 && (
+        <section className="sumbox plan">
+          <h2>Try a target</h2>
+          {max === 0 ? (
+            <>
+              <p>{under.length === 1 ? 'One holding is' : `${under.length} holdings are`} worth less than you paid. Offset needs real prices for {under.length === 1 ? 'it' : 'them'} first.</p>
+              {unchecked.length > 0 ? <button className="primary" onClick={checkAll} disabled={checking}>{checking ? 'Getting prices…' : 'Get prices'}</button> : <p className="wait">None of them can be sold at an acceptable price right now.</p>}
+            </>
+          ) : (
+            <>
+              <label htmlFor="target">Losses to realise</label>
+              <input id="target" type="range" min={0} max={max} step={max / 100} value={Math.min(target, max)} onChange={(e) => setTarget(Number(e.target.value))} aria-valuetext={usd(new Decimal(Math.min(target, max)))} />
+              <p className="lead num">{usd(new Decimal(Math.min(target, max)))} <small>of {usd(new Decimal(max))} possible</small></p>
+              {p.picks.length > 0 ? (
+                <>
+                  <p>Selling {p.picks.map((x) => main.find((i) => i.h.mint === x.mint)!.h.symbol).join(' and ')} would realise a loss of about <b className="num">{usd(new Decimal(p.total))}</b>{rate && <> ({naira(new Decimal(p.total))})</>}.</p>
+                  <p className="help">That’s the fewest whole holdings that reach your target. Each is a separate sale that you sign.</p>
+                </>
+              ) : <p className="help">Move the slider to see which holdings would get you there.</p>}
+            </>
+          )}
+        </section>
+      )}
+
+      {main.length === 0 ? (
+        <Empty title="Nothing to preview"><p>Apart from SOL and dollar stablecoins, this wallet doesn’t hold anything of value.</p></Empty>
+      ) : (
+        <ul className="holdings">
+          {main.map((i) => {
+            const c = quotes[i.h.mint]
+            const r = result(i)
+            const got = c && c !== 'busy' && 'q' in c ? c : null
+            return (
+              <li key={i.h.mint} className={p.picks.some((x) => x.mint === i.h.mint) ? 'picked' : ''}>
+                <header><h2>{i.h.symbol || 'Unnamed token'}</h2><span className="num">{amount(BigInt(i.h.raw), i.h.decimals)}</span></header>
+                <dl>
+                  <div><dt>You paid</dt><dd><Dollars value={i.cost} plain /></dd></div>
+                  <div><dt>Worth now</dt><dd><Dollars value={i.worth} plain /></dd></div>
+                  {i.h.reserveUsd && <div><dt>Available to trade against</dt><dd className="num">{usd(new Decimal(i.h.reserveUsd), 0)}</dd></div>}
+                </dl>
+                {i.why === 'cost' && <p className="wait">Offset doesn’t know what all of this cost, so it can’t say what selling would change. {(ledger.lots.get(i.h.mint) ?? []).some((l) => l.issue === 'UNKNOWN_BASIS_INBOUND') && <Link href={`/w/${address}/costs`}>Add what you paid</Link>}</p>}
+                {i.why === 'changed' && <p className="wait">This balance has changed since Offset read the wallet. Update from the Result page.</p>}
+                {c && c !== 'busy' && 'error' in c && <p className="error" role="alert">{c.error}</p>}
+                {got && !got.acceptable && <p className="wait"><b>No acceptable quote for this amount.</b> {got.q.ok ? `Selling it all would lose about ${Math.round(got.impact * 100)}% to the sale itself. A smaller amount might do better.` : 'Nobody is offering to buy it at this size.'}</p>}
+                {got?.acceptable && got.proceeds && got.q.ok && (
+                  <dl className="sum">
+                    <div><dt>You’d get about</dt><dd><Dollars value={got.proceeds} plain /></dd></div>
+                    <div><dt>At least</dt><dd><Dollars value={dollars(got.q.minOut)} plain /></dd></div>
+                    <div><dt>Lost to moving the price</dt><dd className="num">{got.impact < 0.001 ? 'under 0.1%' : `${(got.impact * 100).toFixed(1)}%`}</dd></div>
+                    {r && <div className="total"><dt>Change to your {w.report.year} result</dt><dd><Dollars value={r} />{rate && <small>about {naira(r)}</small>}</dd></div>}
+                  </dl>
+                )}
+                {i.why === 'ok' && (
+                  <div className="actions">
+                    <button onClick={() => check(i)} disabled={c === 'busy' || checking}>{c === 'busy' ? 'Getting a price…' : got ? 'Get a new price' : 'Preview a sale'}</button>
+                    {got?.acceptable && <button className="primary" disabled={blocked.has(i.h.mint)} onClick={() => setSelling(i)}>Sell…</button>}
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {rest > 0 && <p className="help">{plural(rest, 'other token')} {rest === 1 ? 'has' : 'have'} no known cost and almost no value, so {rest === 1 ? 'it isn’t' : 'they aren’t'} shown.</p>}
+      {rate && <p className="help">Naira here uses the Central Bank’s rate for {rate.date}. The real figure will use the rate on the day you sell.</p>}
+      <p className="help">SOL isn’t offered, because you need it to pay network fees.</p>
+      <Credit />
+      {selling && selling.cost && (
+        <SaleDialog
+          address={address} mint={selling.h.mint} symbol={selling.h.symbol || 'token'} raw={selling.h.raw} decimals={selling.h.decimals} cost={selling.cost}
+          quoted={(quotes[selling.h.mint] as { q: Quote & { ok: true } }).q}
+          onClose={() => setSelling(null)}
+          onSent={(s) => { setSelling(null); setPending(s) }}
+        />
+      )}
+    </>
+  )
+}

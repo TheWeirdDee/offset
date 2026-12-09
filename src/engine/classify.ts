@@ -94,7 +94,10 @@ export function classify(tx: RpcTransaction, wallet: string): Classified {
   const tokens = all.filter((d) => d.mint !== SOL)
   const incidental = sol !== undefined && tokens.length > 0 && sol.delta < 0n && abs(sol.delta) <= INCIDENTAL_LAMPORTS &&
     (tokens.length >= 2 || tokens[0]!.delta < 0n)
-  const deltas = incidental ? tokens : all
+  // Whoever sends a token also pays the deposit that opens its account here. That SOL is not a second receipt.
+  const signedHere = tx.transaction.message.accountKeys.some((k) => k.pubkey === wallet && k.signer)
+  const sendersRent = !signedHere && sol !== undefined && sol.delta > 0n && sol.delta <= INCIDENTAL_LAMPORTS && tokens.length === 1 && tokens[0]!.delta > 0n
+  const deltas = incidental || sendersRent ? tokens : all
   const solCost = fee + (incidental ? abs(sol.delta) : 0n)
 
   if (deltas.length === 0) return solCost > 0n ? { kind: 'fee', lamports: solCost } : { kind: 'ignore' }
@@ -114,11 +117,11 @@ export function classify(tx: RpcTransaction, wallet: string): Classified {
     // Trading bots and wallets wrap the exchange call, so it often shows up one level down.
     const inner = tx.meta.innerInstructions?.flatMap((i) => i.instructions.map((x) => x.programId)) ?? []
     const venue = [...programs, ...inner].map((p) => SWAP_PROGRAMS[p]).find(Boolean)
-    const signed = tx.transaction.message.accountKeys.some((k) => k.pubkey === wallet && k.signer)
     if (out && inn) {
       if (!venue) return review('One asset went out and another came in, but not through an exchange we recognise.')
-      if (!signed) return review('This wallet did not sign the transaction.')
-      if (tx.meta.logMessages?.some((l) => LIQUIDITY_LOG.test(l))) return review('The transaction includes liquidity or staking activity.')
+      if (!signedHere) return review('This wallet did not sign the transaction.')
+      // Jupiter's routes pass through vaults that log their own deposits and withdrawals, so the log proves nothing there.
+      if (venue !== 'Jupiter' && tx.meta.logMessages?.some((l) => LIQUIDITY_LOG.test(l))) return review('The transaction includes liquidity or staking activity.')
       return { kind: 'swap', out: { mint: out.mint, raw: -out.delta }, in: { mint: inn.mint, raw: inn.delta }, venue, solCost }
     }
   }

@@ -8,13 +8,13 @@ export type Reason =
   | 'MISSING_OPENING_LOTS' // sold more than the retrieved history shows being acquired
   | 'HISTORY_GAP' // the chain balance does not match the history we hold
   | 'EARLIER_UNRESOLVED' // an earlier unclassified movement may change which lots remain
+  | 'ENTERED_FX' // a naira cost was typed in for a date with no official rate
   | 'NO_PRICE' // no usable USD observation
   | 'FX_NOT_PUBLISHED' // CBN published no rate for that date (weekend or holiday)
   | 'FX_NOT_FINAL' // the Lagos day is not over, so the published rate can still change
   | 'FX_CONFLICT' // CBN lists two different rates for the same date
   | 'TRANSFER_OUT' // could be an own-wallet move, a payment or a gift
   | 'UNSUPPORTED_ACTIVITY' // LP, staking, bridge, or a program we do not recognise
-  | 'FAILED_CLASSIFICATION'
 
 export type Valuation =
   | { ok: true; usd: Decimal; source: string; observedAt: number; granularity: string; ref?: string }
@@ -22,15 +22,18 @@ export type Valuation =
 
 export type Amount = { mint: string; raw: bigint }
 
+/** A purchase the user typed in. costUsd is null when its naira amount can't be converted yet. */
+export type EnteredLot = { raw: bigint; acquiredAt: number; costUsd: Decimal | null }
+
 type Base = { signature: string; slot: number; /** position among same-slot events */ order: number; time: number }
 
 export type LedgerEvent = Base &
   (
     | { kind: 'swap'; out: Amount; in: Amount; valuation: Valuation; solCost?: bigint }
-    | { kind: 'transfer_in'; asset: Amount; attestedCostUsd?: Decimal }
+    | { kind: 'transfer_in'; asset: Amount; entered?: EnteredLot[] }
     | { kind: 'transfer_out'; asset: Amount; solCost?: bigint }
     | { kind: 'fee'; asset: Amount }
-    | { kind: 'gap'; mint: string; delta: bigint; opening: boolean }
+    | { kind: 'gap'; mint: string; delta: bigint; opening: boolean; entered?: EnteredLot[] }
     | { kind: 'review'; deltas: { mint: string; delta: bigint }[]; detail: string; solCost?: bigint }
   )
 
@@ -42,7 +45,7 @@ export type Lot = {
   raw: bigint
   /** null whenever `issue` is set */
   costUsd: Decimal | null
-  basis: 'swap' | 'attested' | 'unknown'
+  basis: 'swap' | 'entered' | 'unknown'
   issue?: Reason
 }
 
@@ -62,6 +65,10 @@ export type Disposal = {
   resultUsd: Decimal | null
   lots: LotUse[]
   issues: Reason[]
+  /** how much of this sale has no supported cost */
+  unresolvedRaw: bigint
+  /** a token of unknown purchase date was in the wallet, so FIFO might pick different lots */
+  orderUncertain: boolean
 }
 
-export type ReviewItem = { signature: string; time: number; reason: Reason; mints: string[]; detail: string }
+export type ReviewItem = { signature: string; time: number; reason: Reason; mints: string[]; raw?: bigint; detail: string }

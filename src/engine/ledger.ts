@@ -1,8 +1,8 @@
 import { Decimal } from 'decimal.js'
-import type { Disposal, LedgerEvent, Lot, LotUse, Reason, ReviewItem } from './types.ts'
+import type { Disposal, EnteredLot, LedgerEvent, Lot, LotUse, Reason, ReviewItem } from './types.ts'
 import { SOL } from './types.ts'
 
-export type Ledger = { disposals: Disposal[]; reviews: ReviewItem[]; lots: Map<string, Lot[]> }
+export type Ledger = { disposals: Disposal[]; reviews: ReviewItem[]; lots: Map<string, Lot[]>; /** mints holding tokens of unknown purchase date */ undated: Set<string> }
 
 const toDec = (n: bigint) => new Decimal(n.toString())
 
@@ -15,6 +15,7 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
   const lots = new Map<string, Lot[]>()
   const disposals: Disposal[] = []
   const reviews: ReviewItem[] = []
+  const undated = new Set<string>()
 
   const seen = new Set<string>()
   const events = input
@@ -30,6 +31,27 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
   const add = (e: LedgerEvent, mint: string, raw: bigint, costUsd: Decimal | null, basis: Lot['basis'], issue?: Reason) => {
     if (raw <= 0n) return
     queue(mint).push({ id: `${e.signature}:${mint}`, mint, acquiredAt: e.time, signature: e.signature, raw, costUsd: issue ? null : costUsd, basis, issue })
+  }
+
+  /** Typed-in purchases join the queue at their own date. What they do not cover stays unknown. */
+  const addReceived = (e: LedgerEvent, mint: string, raw: bigint, entered: EnteredLot[], issue: Reason): bigint => {
+    let left = raw
+    entered.forEach((l, i) => {
+      const n = l.raw < left ? l.raw : left
+      if (n <= 0n) return
+      left -= n
+      const lot: Lot = {
+        id: `${e.signature}:${mint}:entered${i}`, mint, acquiredAt: l.acquiredAt, signature: e.signature, raw: n, basis: 'entered',
+        costUsd: l.costUsd === null ? null : n === l.raw ? l.costUsd : l.costUsd.mul(toDec(n)).div(toDec(l.raw)),
+        issue: l.costUsd === null ? 'ENTERED_FX' : undefined,
+      }
+      const q = queue(mint)
+      const at = q.findIndex((x) => x.acquiredAt > lot.acquiredAt)
+      if (at < 0) q.push(lot)
+      else q.splice(at, 0, lot)
+    })
+    add(e, mint, left, null, 'unknown', issue)
+    return left
   }
 
   /** Take from the front of the queue. Returns what was used and any quantity the history cannot explain. */
@@ -48,6 +70,7 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
       left -= n
       if (lot.raw === 0n) q.shift()
     }
+    if (!q.length) undated.delete(mint)
     return { uses, short: left }
   }
 
@@ -62,8 +85,9 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
   for (const e of events) {
     switch (e.kind) {
       case 'swap': {
-        const { uses, short } = take(e.out.mint, e.out.raw)
         const stable = stablecoins.has(e.out.mint)
+        const orderUncertain = !stable && undated.has(e.out.mint)
+        const { uses, short } = take(e.out.mint, e.out.raw)
         const issues = new Set<Reason>()
         const proceeds = e.valuation.ok ? e.valuation.usd : null
         let cost: Decimal | null = null
@@ -80,37 +104,42 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
           id: `${e.signature}:${e.out.mint}`, signature: e.signature, time: e.time, mint: e.out.mint, raw: e.out.raw, received: e.in,
           stablecoin: stable, valuation: e.valuation, proceedsUsd: proceeds, costUsd: cost,
           resultUsd: done ? proceeds.sub(cost!) : null, lots: uses, issues: [...issues],
+          unresolvedRaw: stable ? 0n : uses.reduce((n, u) => (u.issue ? n + u.raw : n), short), orderUncertain,
         })
         // 9.3.2: the new lot's cost depends on the value given up, not on whether the old lot was known.
         add(e, e.in.mint, e.in.raw, proceeds, proceeds ? 'swap' : 'unknown', proceeds ? undefined : 'NO_PRICE')
         if (e.solCost) take(SOL, e.solCost)
         break
       }
-      case 'transfer_in':
-        if (e.attestedCostUsd) add(e, e.asset.mint, e.asset.raw, e.attestedCostUsd, 'attested')
-        else {
-          add(e, e.asset.mint, e.asset.raw, null, 'unknown', 'UNKNOWN_BASIS_INBOUND')
-          // A dollar stablecoin is measured against its peg, so its cost never needs explaining.
-          if (!stablecoins.has(e.asset.mint)) reviews.push({ signature: e.signature, time: e.time, reason: 'UNKNOWN_BASIS_INBOUND', mints: [e.asset.mint], detail: 'Received by transfer. What it cost is not on this wallet.' })
+      case 'transfer_in': {
+        const left = addReceived(e, e.asset.mint, e.asset.raw, e.entered ?? [], 'UNKNOWN_BASIS_INBOUND')
+        // A dollar stablecoin is measured against its peg, so its cost never needs explaining.
+        if (left > 0n && !stablecoins.has(e.asset.mint)) {
+          undated.add(e.asset.mint)
+          reviews.push({ signature: e.signature, time: e.time, reason: 'UNKNOWN_BASIS_INBOUND', mints: [e.asset.mint], raw: left, detail: 'Received by transfer. What it cost is not on this wallet.' })
         }
         break
+      }
       case 'transfer_out':
         take(e.asset.mint, e.asset.raw)
         taint(e.asset.mint, 'EARLIER_UNRESOLVED')
         if (e.solCost) take(SOL, e.solCost)
-        reviews.push({ signature: e.signature, time: e.time, reason: 'TRANSFER_OUT', mints: [e.asset.mint], detail: 'Sent out. This could be your own wallet, a payment or a gift.' })
+        if (!stablecoins.has(e.asset.mint)) reviews.push({ signature: e.signature, time: e.time, reason: 'TRANSFER_OUT', mints: [e.asset.mint], raw: e.asset.raw, detail: 'Sent out. This could be your own wallet, a payment or a gift.' })
         break
       case 'fee':
         take(e.asset.mint, e.asset.raw)
         break
-      case 'gap':
-        if (e.delta > 0n) add(e, e.mint, e.delta, null, 'unknown', e.opening ? 'MISSING_OPENING_LOTS' : 'HISTORY_GAP')
+      case 'gap': {
+        let left = e.delta
+        if (e.delta > 0n) left = addReceived(e, e.mint, e.delta, e.entered ?? [], e.opening ? 'MISSING_OPENING_LOTS' : 'HISTORY_GAP')
         else {
           take(e.mint, -e.delta)
           taint(e.mint, 'HISTORY_GAP')
         }
-        reviews.push({ signature: e.signature, time: e.time, reason: e.opening ? 'MISSING_OPENING_LOTS' : 'HISTORY_GAP', mints: [e.mint], detail: e.opening ? 'Already held before the earliest transaction retrieved.' : 'The balance on chain does not match the history retrieved.' })
+        if (left !== 0n && !stablecoins.has(e.mint))
+          reviews.push({ signature: e.signature, time: e.time, reason: e.opening ? 'MISSING_OPENING_LOTS' : 'HISTORY_GAP', mints: [e.mint], raw: left > 0n ? left : -left, detail: e.opening ? 'Already held before the earliest transaction found.' : 'The balance on chain does not match the history found.' })
         break
+      }
       case 'review':
         for (const d of e.deltas) {
           if (d.delta > 0n) add(e, d.mint, d.delta, null, 'unknown', 'EARLIER_UNRESOLVED')
@@ -124,5 +153,5 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
         break
     }
   }
-  return { disposals, reviews, lots }
+  return { disposals, reviews, lots, undated }
 }

@@ -1,7 +1,7 @@
 import { Decimal } from 'decimal.js'
 import { describe, expect, it } from 'vitest'
 import { buildLedger } from '../src/engine/ledger.ts'
-import { buildReport } from '../src/engine/report.ts'
+import { assertReport, buildReport } from '../src/engine/report.ts'
 import { fxFor, lagosDate, parseCbn } from '../src/engine/fx.ts'
 import type { LedgerEvent, Valuation } from '../src/engine/types.ts'
 
@@ -22,7 +22,7 @@ const fxTable = parseCbn([
   { ratedate: 'June-01-2026', weightedAvgRate: '1000.0000' },
 ])
 const MAR2 = '2026-03-02T12:00:00Z', MAR3 = '2026-03-03T12:00:00Z', JUN1 = '2026-06-01T12:00:00Z', SAT = '2026-03-07T12:00:00Z'
-const run = (events: LedgerEvent[], year = 2026) => buildReport(buildLedger(events, stable), fxTable, year, NOW)
+const run = (events: LedgerEvent[], year = 2026) => assertReport(buildReport(buildLedger(events, stable), fxTable, year, NOW))
 const trades = (events: LedgerEvent[]) => run(events).rows.filter((r) => !r.stablecoin)
 
 describe('USD first, then naira at the disposal date', () => {
@@ -120,7 +120,45 @@ describe('what is not known is never guessed', () => {
   })
 })
 
+describe('costs the user types in', () => {
+  const D = (n: number) => new Decimal(n)
+  const received = (entered: { raw: bigint; acquiredAt: number; costUsd: Decimal | null }[]): LedgerEvent => ({ ...base(MAR2), kind: 'transfer_in', asset: { mint: A, raw: 10n }, entered })
+  const old = at('2024-05-01T12:00:00Z')
+  it('full cover makes the sale count, dated when bought rather than when transferred', () => {
+    const [row] = trades([received([{ raw: 10n, acquiredAt: old, costUsd: D(20) }]), sell(MAR3, A, 10n, 50)])
+    expect(row!.resultUsd!.toString()).toBe('30')
+    expect(row!.lots[0]).toMatchObject({ basis: 'entered', acquiredAt: old })
+  })
+  it('part cover shows exactly how much is unresolved and is not counted', () => {
+    const r = run([received([{ raw: 6n, acquiredAt: old, costUsd: D(20) }]), sell(MAR3, A, 9n, 50)])
+    expect(r.rows.find((x) => !x.stablecoin)!.unresolvedRaw).toBe(3n)
+    expect(r.coverage.counted).toBe(0)
+  })
+  it('a sale the entered lots cover counts, flagged because the rest might be older', () => {
+    const r = run([received([{ raw: 6n, acquiredAt: old, costUsd: D(20) }]), sell(MAR3, A, 6n, 50)])
+    expect(r.coverage).toMatchObject({ counted: 1, orderUncertain: 1, entered: 1 })
+  })
+  it('an older typed-in lot is sold before a newer swap', () => {
+    const [row] = trades([buy('2025-06-01T12:00:00Z', A, 5n, 100), received([{ raw: 10n, acquiredAt: old, costUsd: D(20) }]), sell(MAR3, A, 10n, 50)])
+    expect(row!.costUsd!.toString()).toBe('20')
+  })
+  it('a naira cost with no official rate stays unresolved', () => {
+    expect(trades([received([{ raw: 10n, acquiredAt: at(SAT), costUsd: null }]), sell(MAR3, A, 10n, 50)])[0]!.issues).toEqual(['ENTERED_FX'])
+  })
+  it('cannot claim more than was received', () => {
+    const l = buildLedger([received([{ raw: 99n, acquiredAt: old, costUsd: D(99) }])], stable).lots.get(A)!
+    expect(l.reduce((n, x) => n + x.raw, 0n)).toBe(10n)
+    expect(l[0]!.costUsd!.toString()).toBe('10')
+  })
+})
+
 describe('reporting', () => {
+  it('a missing rate can never become zero naira', () => {
+    const r = run([buy(MAR2, A, 10n, 10), sell(SAT, A, 10n, 50)])
+    expect(r.coverage.awaitingFx).toBe(1)
+    const row = r.rows.find((x) => !x.stablecoin)!
+    expect(() => assertReport({ ...r, rows: [{ ...row, resultNgn: new Decimal(0) }] })).toThrow(/without a rate/)
+  })
   it('a weekend sale keeps its dollar result but has no naira and is not counted', () => {
     const r = run([buy(MAR2, A, 10n, 10), sell(SAT, A, 10n, 50)])
     const row = r.rows.find((x) => !x.stablecoin)!
