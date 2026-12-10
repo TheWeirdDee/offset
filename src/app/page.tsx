@@ -5,6 +5,7 @@ import { CBN_API, CBN_PAGE, lagosDate, parseCbn } from '@/engine/fx.ts'
 import { NRS } from '@/lib/links.ts'
 import { day, ngn, REPORT_YEAR } from '@/lib/words.ts'
 import { AddressForm } from '@/ui/address-form.tsx'
+import { Halftone } from '@/ui/halftone.tsx'
 import { Tick } from '@/ui/motion.tsx'
 
 export const revalidate = 3600
@@ -20,101 +21,91 @@ async function rates() {
     if (!last) return null
     const all = year.map((x) => x.rate)
     const days = Math.round((Date.parse(today) - Date.parse(`${REPORT_YEAR}-01-01`)) / 86400_000)
-    return { last, low: Decimal.min(...all), high: Decimal.max(...all), missing: days - year.length, days }
+    return { last, low: Decimal.min(...all), high: Decimal.max(...all), missing: days - year.length, days, series: all.map((x) => x.toNumber()) }
   } catch {
     return null
   }
 }
 
 const FAQ: [string, string][] = [
-  ['Is this my tax bill?', 'No. It’s what you gained or lost on the sales Offset can support, in one wallet. Your tax also depends on your other wallets, your income and things only you and your accountant know.'],
+  ['Is this my tax bill?', 'No. It’s what you gained or lost on the sales Offset can support, in the wallets you add. Your tax also depends on your exchange trades, your income and things only you and your accountant know.'],
   ['Why are some sales left out?', 'Because a number would be a guess. Usually the tokens arrived from an exchange, so the cost isn’t on the blockchain, or the Central Bank published no dollar rate that day. Each one says why.'],
-  ['Can I add what I paid on an exchange?', 'Yes. Open Gaps and add the date, amount and total you paid. It’s marked “Entered by you” wherever it’s used, including in your downloads.'],
-  ['What if I sent tokens to another wallet?', 'Offset asks whether it was your own wallet or exchange, a gift, or a payment. The first two aren’t sales. A payment is.'],
+  ['Can I add what I paid on an exchange?', 'Yes. Open Gaps and add the date, amount and total you paid. If you don’t remember, Offset can estimate it from CoinGecko’s price that day. Either way it’s marked as yours or as an estimate, including in your downloads.'],
+  ['What if I sent tokens to another wallet?', 'If it’s your own wallet, add it on the Result page and Offset reads both as one. Otherwise Offset asks whether it was your own account, a gift, or a payment. Only a payment is a sale.'],
   ['Do I need to connect my wallet?', 'Only if you choose to sell something. Then your own wallet asks you to approve it. Offset never holds your tokens or keys.'],
   ['Who can see what I enter?', 'Costs you enter stay in this browser. Your public wallet address goes to Solana and CoinGecko to look up trades, and to Jupiter if you preview a sale.'],
   ['Does it cost anything?', 'No. If you sell, Solana charges its usual small network fee.'],
 ]
 const READING = ['Finding your transactions', 'Asking CoinGecko for trades and deposits', 'Reading each transaction on Solana', 'Checking for anything missing', 'Pricing your trades']
-// Four weeks with the weekends marked.
-const MONTH = Array.from({ length: 28 }, (_, i) => i % 7 > 4)
-
-const Art = ({ still }: { still?: boolean }) => (
-  <div className="art" aria-hidden="true">
-    {!still && <video src="/art/naira.mp4" poster="/art/naira.webp" autoPlay muted loop playsInline preload="metadata" />}
-    <img src="/art/naira.webp" alt="" loading="lazy" />
-  </div>
-)
-
 export default async function Home() {
   const fx = await rates()
   return (
     <main id="main" className="home">
       <section className="hero">
-        <i className="glow blue" /><i className="glow warm" />
-        <Art />
-        <div className="in pitch">
-          <span className="pill dot">For Nigerian Solana traders</span>
-          <h1>See what you gained or lost on Solana, in naira.</h1>
-          <p className="lead">Review your {REPORT_YEAR} trades, preview what a sale could change, and download the records for your accountant.</p>
-          <AddressForm />
-        </div>
-        <div className="in glass trio" data-reveal>
-          <div><h3>Only what can be supported</h3><p>A sale counts when its cost, price and exchange rate are all known. The rest are listed, with the reason.</p></div>
-          <div><h3>A source behind every row</h3><p>Open any sale to see the transaction, the purchases it used, the price and the rate.</p></div>
-          <div><h3>Made for your accountant</h3><p>Download a PDF and a spreadsheet. Both show the same totals as your screen.</p></div>
+        <div className="sign"><Halftone plate="naira" ink="#6ba36c" ink2="#3f8a55" cell={8} /></div>
+        <div className="in">
+          <div className="pitch">
+            <p className="who">For Nigerian Solana traders</p>
+            <h1>See what you gained or lost on Solana, in naira.</h1>
+            <p className="lead">Review your {REPORT_YEAR} trades, preview what a sale could change, and download the records for your accountant.</p>
+            <AddressForm />
+          </div>
+          <div className="trio">
+            <div><h3>Only what can be supported</h3><p>A sale counts when its cost, price and exchange rate are all known. The rest are listed, with the reason.</p></div>
+            <div><h3>A source behind every row</h3><p>Open any sale to see the transaction, the purchases it used, the price and the rate.</p></div>
+            <div><h3>Made for your accountant</h3><p>Download a PDF and a spreadsheet. Both show the same totals as your screen.</p></div>
+          </div>
         </div>
       </section>
 
       {fx && (
-        <section className="stats">
-          <div className="in" data-reveal>
-            <header><span className="dot">Why the date of every sale matters</span><a href={CBN_PAGE}>Central Bank of Nigeria</a></header>
+        <section className="stats dark">
+          <div className="in">
+            <div className="say">
+              <h2>The naira moved too</h2>
+              <p>So the date of every sale matters. Work a trade out in naira from the start and a loss in dollars can look like a gain. These are the <a href={CBN_PAGE}>Central Bank of Nigeria</a>’s own rates.</p>
+            </div>
             <dl>
               <div><dt>for a dollar on {day(Date.parse(`${fx.last.d}T11:00:00Z`) / 1000)}</dt><dd className="num">{ngn(fx.last.rate)}</dd></div>
               <div><dt>lowest to highest rate so far in {REPORT_YEAR}</dt><dd className="num">{ngn(fx.low, 0)} – {ngn(fx.high, 0)}</dd></div>
               <div><dt>days this year had no official rate</dt><dd className="num">{fx.missing} of {fx.days}</dd></div>
             </dl>
           </div>
+          <div className="chart" role="img" aria-label={`Naira per dollar through ${REPORT_YEAR}, between ${ngn(fx.low, 0)} and ${ngn(fx.high, 0)}`}><Halftone plate="rate" ink="#5c9a68" ink2="#eaf3dc" cell={7} drift={0.6} data={fx.series} /></div>
         </section>
       )}
 
-      <section className="band light">
+      <section className="band">
         <div className="in">
-          <div className="centre" data-reveal>
+          <div className="intro" data-reveal>
             <h2>Your wallet shows what moved. It doesn’t always show what you paid.</h2>
             <p>That’s what makes a year of trades so hard to turn into a naira record.</p>
           </div>
-          <div className="bento">
-            <article className="card dark tall" data-reveal>
-              <img src="/art/sheets.webp" alt="" loading="lazy" />
-              <div><h3>The naira moved too</h3><p>Buy at ₦1,000 to the dollar and sell at ₦1,500, and a trade that lost you dollars can look like a gain.</p></div>
-            </article>
-            <article className="card" data-reveal style={at(1)}>
-              <img src="/art/coins.webp" alt="" loading="lazy" style={{ objectPosition: '50% 0', height: '78%' }} />
+          <div className="prints">
+            <article className="print" data-reveal>
+              <div className="plate leaf"><Halftone plate="swap" ink="#1d5a34" ink2="#8ab23f" cell={6} drift={0.5} /></div>
               <div><h3>Swaps count as sales</h3><p>Trade one token for another and you’ve sold the first one.</p></div>
             </article>
-            <article className="card dark navy" data-reveal style={at(2)}>
-              <div className="pic queue" aria-hidden="true">{['2024', '2025', '2025', '2026', '2026'].map((y, i) => <span key={i} style={at(i)}>bought {y}<b>{i === 0 ? 'sold first' : ''}</b></span>)}</div>
-              <div><h3>Old purchases still count</h3><p>The oldest is sold first, so a {REPORT_YEAR} sale can use something you bought years ago.</p></div>
+            <article className="print" data-reveal style={at(1)}>
+              <div className="plate mono"><Halftone plate="queue" ink="#131812" ink2="#1d5a34" cell={6} drift={0.7} /></div>
+              <div><h3>Oldest sold first</h3><p>So a {REPORT_YEAR} sale can use something you bought years ago.</p></div>
             </article>
-            <article className="card dark" data-reveal style={at(1)}>
-              <img src="/art/gap.webp" alt="" loading="lazy" style={{ height: '72%' }} />
+            <article className="print" data-reveal style={at(2)}>
+              <div className="plate forest"><Halftone plate="tag" ink="#e3efcf" cell={6} drift={0.7} /></div>
               <div><h3>Deposits arrive without a price</h3><p>Tokens from an exchange don’t say what you paid for them. You can add it.</p></div>
             </article>
-            <article className="card" data-reveal style={at(2)}>
-              <div className="pic month" aria-hidden="true">{MONTH.map((off, i) => <i key={i} className={off ? 'off' : ''} />)}</div>
+            <article className="print" data-reveal style={at(3)}>
+              <div className="plate night"><Halftone plate="month" ink="#eef2e4" ink2="#5f8f5a" cell={6} drift={0.4} /></div>
               <div><h3>Weekends have no rate</h3><p>The Central Bank publishes none, so Offset shows dollars and waits instead of guessing.</p></div>
             </article>
           </div>
         </div>
       </section>
 
-      <section className="band light grey">
+      <section className="band alt">
         <div className="in">
           <div className="split">
             <div data-reveal>
-              <span className="eyebrow">How the numbers work</span>
               <h2>Dollars first, naira last</h2>
               <p><a href={NRS}>Nigeria’s tax guidelines</a> say to work out the gain in dollars, then convert it at the Central Bank’s rate on the day you sold. Offset does it that way, oldest purchase first.</p>
               <Link className="button edge" href="/method">See the full method</Link>
@@ -138,7 +129,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="band light steps">
+      <section className="band steps">
         <div className="in split">
           <div data-reveal>
             <h2>From a wallet address to a worksheet</h2>
@@ -155,19 +146,19 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="band light grey faq" id="faq">
+      <section className="band faq" id="faq">
         <div className="in split">
           <div data-reveal><h2>Questions</h2></div>
           <div data-reveal style={{ gap: 0 }}>{FAQ.map(([q, a]) => <details key={q} name="faq"><summary>{q}</summary><p>{a}</p></details>)}</div>
         </div>
       </section>
 
-      <section className="close">
-        <i className="glow blue" /><Art still />
-        <div className="in glass" data-reveal>
+      <section className="close dark">
+        <Halftone plate="ground" ink="#3f7f50" cell={9} />
+        <div className="in">
           <h2>Review your {REPORT_YEAR} Solana trades</h2>
           <p>All it needs is a wallet address.</p>
-          <Link className="button edge" href="/#address">Paste an address</Link>
+          <Link className="button" href="/#address">Paste an address</Link>
         </div>
       </section>
     </main>

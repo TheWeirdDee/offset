@@ -1,5 +1,6 @@
 import { Decimal } from 'decimal.js'
 import { gapAccounts, type TxFact } from '../engine/history.ts'
+import { mergeFacts } from '../engine/merge.ts'
 import type { Valuation } from '../engine/types.ts'
 import type { CgPage, CgTrade } from '../server/coingecko.ts'
 import type { PriceAsk, WireValuation } from '../server/prices.ts'
@@ -17,6 +18,8 @@ export type Progress = { step: 'find' | 'coingecko' | 'read' | 'repair' | 'price
 export type Imported = {
   version: 2
   address: string
+  /** more wallets of the same person, read along with it */
+  others?: string[]
   importedAt: number
   facts: TxFact[]
   valuations: Record<string, WireValuation>
@@ -209,6 +212,19 @@ export async function runImport(address: string, src: Source, now: number, onPro
   return {
     version: 2, address, importedAt: now, facts: all, valuations, tokens, earliest: all[0]?.time ?? null, truncated, unread: unread.size,
     fromCoinGecko: wanted.filter((s) => facts.has(s)).length, drops: extra.size - wanted.length, coingecko,
+  }
+}
+
+/** Several wallets of one person as one. The first is the one being looked at. */
+export function combine(parts: Imported[]): Imported {
+  const [first, ...rest] = parts as [Imported, ...Imported[]]
+  if (!rest.length) return first
+  const add = (k: 'unread' | 'fromCoinGecko' | 'drops') => parts.reduce((n, p) => n + p[k], 0)
+  const starts = parts.flatMap((p) => p.earliest ?? [])
+  return {
+    ...first, others: rest.map((p) => p.address), importedAt: Math.min(...parts.map((p) => p.importedAt)), facts: mergeFacts(parts.map((p) => p.facts)),
+    valuations: Object.assign({}, ...parts.map((p) => p.valuations)), tokens: Object.assign({}, ...parts.map((p) => p.tokens)), earliest: starts.length ? Math.min(...starts) : null,
+    truncated: parts.some((p) => p.truncated), unread: add('unread'), fromCoinGecko: add('fromCoinGecko'), drops: add('drops'), coingecko: parts.find((p) => p.coingecko !== 'ok')?.coingecko ?? 'ok',
   }
 }
 

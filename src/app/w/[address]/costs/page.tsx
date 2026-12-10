@@ -5,6 +5,10 @@ import { useSearchParams } from 'next/navigation'
 import { Suspense, useState, type FormEvent } from 'react'
 import { fxFor, lagosDate } from '@/engine/fx.ts'
 import type { TxFact } from '@/engine/history.ts'
+import { IMMATERIAL } from '@/engine/ledger.ts'
+import type { Row } from '@/engine/report.ts'
+import { api } from '@/lib/api.ts'
+import type { WireValuation } from '@/server/prices.ts'
 import type { Answer } from '@/engine/types.ts'
 import { checkEntry, noonLagos, type Entry } from '@/lib/entered.ts'
 import { amount, AWAITING, day, plural, tokenName, txLink } from '@/lib/words.ts'
@@ -19,7 +23,7 @@ function Gaps() {
 
   const affects = new Map<string, number>()
   for (const r of report.rows)
-    if (!r.stablecoin) for (const id of new Set(r.lots.map((l) => l.lotId.split(':').slice(0, 2).join(':')))) affects.set(id, (affects.get(id) ?? 0) + 1)
+    if (!r.stablecoin) for (const id of new Set(asking(r).map((l) => l.lotId.split(':').slice(0, 2).join(':')))) affects.set(id, (affects.get(id) ?? 0) + 1)
   const typed = (key: string) => entries.filter((e) => e.key === key).reduce((s, e) => s.add(e.amount), new Decimal(0))
 
   const list = new Map<string, Deposit>()
@@ -47,7 +51,7 @@ function Gaps() {
 
   // Movements that cast doubt on a sale, or on something still held.
   const doubts = new Map<string, number>()
-  for (const r of report.rows) if (!r.stablecoin && (!only || r.mint === only)) for (const s of new Set(r.lots.flatMap((l) => l.doubts ?? []))) doubts.set(s, (doubts.get(s) ?? 0) + 1)
+  for (const r of report.rows) if (!r.stablecoin && (!only || r.mint === only)) for (const s of new Set(asking(r).flatMap((l) => l.doubts ?? []))) doubts.set(s, (doubts.get(s) ?? 0) + 1)
   for (const [mint, lots] of ledger.lots) if (only === mint) for (const l of lots) for (const s of l.doubts ?? []) doubts.set(s, doubts.get(s) ?? 0)
   const moves = data.facts.filter((f) => doubts.has(f.signature) || (f.signature in answers && (!only || mintOf(f) === only))).reverse()
   const open = moves.filter((f) => !answers[f.signature])
@@ -99,11 +103,16 @@ export default function Costs() {
   )
 }
 
+/** The purchases behind a sale that are worth asking about. Ones too small to change it aren't. */
+const asking = (r: Row) => {
+  const small = r.lots.filter((l) => l.issue && l.raw * IMMATERIAL <= r.raw)
+  return small.reduce((n, l) => n + l.raw, 0n) * IMMATERIAL <= r.raw ? r.lots.filter((l) => !small.includes(l)) : r.lots
+}
 const mintOf = (f: TxFact) => (f.what.kind === 'transfer_out' ? f.what.asset.mint : undefined)
 const CHOICES: [Answer, string][] = [['own', 'My own wallet or exchange'], ['gift', 'A gift'], ['payment', 'I paid someone']]
 
 function Moves({ list, open, sales }: { list: TxFact[]; open: TxFact[]; sales: Map<string, number> }) {
-  const { data, answers, saveAnswers, decimals, report } = useReady()
+  const { data, answers, saveAnswers, decimals, report, address } = useReady()
   const [limit, setLimit] = useState(8)
   const say = (f: TxFact, a: Answer) => {
     const { [f.signature]: had, ...others } = answers
@@ -135,13 +144,26 @@ function Moves({ list, open, sales }: { list: TxFact[]; open: TxFact[]; sales: M
         })}
       </ul>
       {list.length > limit && <button onClick={() => setLimit(limit + 30)}>Show more ({list.length - limit} left)</button>}
-      <p className="help">Not sure? Leave it, and the sales it affects stay out of your total. If you sold on an exchange after moving tokens there, Offset can’t see that sale, so tell your accountant.</p>
+      <p className="help">Not sure? Leave it, and the sales it affects stay out of your total. If you sold on an exchange after moving tokens there, Offset can’t see that sale, so tell your accountant. If it went to another Solana wallet of yours, <Link href={`/w/${address}#wallets`}>add that wallet</Link> instead and Offset will follow it.</p>
     </>
   )
 }
 
 function DepositCard({ d }: { d: Deposit }) {
-  const { data, entries, saveEntries, fx, report } = useReady()
+  const { data, entries, saveEntries, fx, report, decimals } = useReady()
+  const [busy, setBusy] = useState(false)
+  const [none, setNone] = useState(false)
+  /** The market price when it arrived: the cost of a reward (circular 9.5(4)), or only a stand-in for a purchase. */
+  const market = async (basis: 'market' | 'reward') => {
+    setBusy(true)
+    setNone(false)
+    const dp = decimals(d.mint)
+    const ask = { signature: d.signature, time: d.time, legs: [{ mint: d.mint, raw: d.left.mul(new Decimal(10).pow(dp)).toFixed(0), decimals: dp }] }
+    const [v] = await api<WireValuation[]>('/api/prices', [/^example/.test(d.signature) ? { ...ask, signature: '1'.repeat(88) } : ask]).catch(() => [undefined])
+    setBusy(false)
+    if (!v?.ok) return setNone(true)
+    saveEntries([...entries, { id: crypto.randomUUID(), key: d.key, date: lagosDate(d.time), amount: d.left.toFixed(), paid: new Decimal(v.usd).toDecimalPlaces(6).toFixed(), currency: 'USD', basis }])
+  }
   const [open, setOpen] = useState<string | null>(null) // an entry id, or 'new'
   const name = tokenName(data.tokens, d.mint)
   const mine = entries.filter((e) => e.key === d.key).sort((a, b) => a.date.localeCompare(b.date))
@@ -157,12 +179,12 @@ function DepositCard({ d }: { d: Deposit }) {
               <li key={e.id}>
                 <span>
                   <b>{e.amount} {name}</b>
-                  <small>Bought {day(noonLagos(e.date))} for {e.currency === 'USD' ? '$' : '₦'}{Number(e.paid).toLocaleString('en', { maximumFractionDigits: 2 })}</small>
-                  <small><em>Entered by you</em></small>
+                  <small>{e.basis ? 'Arrived' : 'Bought'} {day(noonLagos(e.date))}{e.basis ? ', worth' : ' for'} {e.currency === 'USD' ? '$' : '₦'}{Number(e.paid).toLocaleString('en', { maximumFractionDigits: 2 })}</small>
+                  <small><em>{e.basis === 'market' ? 'Estimated: market price that day' : e.basis === 'reward' ? 'Reward, at its value that day' : 'Entered by you'}</em></small>
                   {waiting && <small className="wait">{AWAITING}. Enter it in dollars to use it now.</small>}
                 </span>
                 <span className="actions">
-                  <button onClick={() => setOpen(e.id)}>Edit<span className="sr"> purchase of {e.amount} {name}</span></button>
+                  {!e.basis && <button onClick={() => setOpen(e.id)}>Edit<span className="sr"> purchase of {e.amount} {name}</span></button>}
                   <button onClick={() => { saveEntries(entries.filter((x) => x.id !== e.id)); setOpen(null) }}>Remove<span className="sr"> purchase of {e.amount} {name}</span></button>
                 </span>
               </li>
@@ -170,11 +192,21 @@ function DepositCard({ d }: { d: Deposit }) {
           })}
         </ul>
       )}
+      {mine.some((e) => e.basis === 'reward') && <p className="help">The value of a reward is also income for the year it arrived. Tell your accountant.</p>}
       <p className={d.left.gt(0) ? 'wait' : 'gain'}>{d.left.gt(0) ? `Cost not known for ${d.left.toFixed()} ${name}.` : 'All of this deposit has a cost.'}</p>
       {open ? (
         <EntryForm key={open} d={d} name={name} initial={mine.find((e) => e.id === open)} onDone={() => setOpen(null)} />
       ) : (
-        d.left.gt(0) && <button className="primary" onClick={() => setOpen('new')}>{mine.length ? 'Add another purchase' : 'Add what you paid'}</button>
+        d.left.gt(0) && (
+          <>
+            <p className="actions">
+              <button className="primary" onClick={() => setOpen('new')}>{mine.length ? 'Add another purchase' : 'Add what you paid'}</button>
+              <button onClick={() => market('market')} disabled={busy}>I don’t remember. Estimate it</button>
+              <button onClick={() => market('reward')} disabled={busy}>It was a reward or airdrop</button>
+            </p>
+            <p className="help" role="status">{busy ? 'Asking CoinGecko for the price when it arrived…' : none ? 'CoinGecko has no price for that moment, so this one needs the cost from you.' : 'An estimate uses CoinGecko’s price when it arrived, and stays marked as an estimate.'}</p>
+          </>
+        )
       )}
     </section>
   )

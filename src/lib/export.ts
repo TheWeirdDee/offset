@@ -30,7 +30,7 @@ export function sheet(report: Report, data: Imported): SheetRow[] {
       counted: r.counted ? 'Yes' : 'No',
       notes: [reasons(r), r.unresolvedRaw > 0n ? `Cost not known for ${qty(r.unresolvedRaw, t?.decimals ?? 0)} of this sale` : '', r.counted && r.orderUncertain ? 'Missing history could change which purchase this used' : ''].filter(Boolean).join('; '),
       acquired: [...new Set(r.lots.map((l) => (l.basis === 'unknown' ? 'not known' : lagosDate(l.acquiredAt))))].join(' + '),
-      costSource: [...new Set(r.lots.map((l) => ({ swap: 'Swap on this wallet', entered: 'Entered by you', unknown: 'Not known' })[l.basis]))].join(' + '),
+      costSource: [...new Set(r.lots.map((l) => ({ swap: 'Swap on this wallet', entered: 'Entered by you', market: 'ESTIMATE: market price on arrival', reward: 'Reward: market price on arrival', unknown: 'Not known' })[l.basis]))].join(' + '),
       priceSource: r.valuation.ok ? `${r.valuation.source} (${r.valuation.granularity}, ${stamp(r.valuation.observedAt)})` : r.valuation.detail,
       signature: r.signature,
     }
@@ -43,7 +43,7 @@ export function facts(report: Report, data: Imported, now: number): [string, str
   // Sales that all lack a figure add up to "not known", never to nothing.
   const total = (d: Decimal) => (c.counted || !c.disposals ? d.toFixed(2) : 'Not known')
   return [
-    ['Wallet', data.address === EXAMPLE ? 'EXAMPLE. The trades in this file are made up.' : data.address],
+    [data.others?.length ? 'Wallets' : 'Wallet', data.address === EXAMPLE ? 'EXAMPLE. The trades in this file are made up.' : [data.address, ...(data.others ?? [])].join(', ')],
     ['Reporting period', `1 January ${report.year} to 31 December ${report.year}, Lagos time`],
     ['Data through', `${stamp(data.importedAt)} Lagos time`],
     ['Made', `${stamp(now)} Lagos time`],
@@ -59,15 +59,17 @@ export function facts(report: Report, data: Imported, now: number): [string, str
     ['Gains (NGN)', total(report.ngn.gains)],
     ['Losses (NGN)', total(report.ngn.losses)],
     ['Net (NGN)', total(report.ngn.net)],
+    ...(c.estimated ? ([['Of that, resting on estimated costs (NGN)', report.estimated.net.toFixed(2)], ['Sales using an estimated cost', String(c.estimated)]] as [string, string][]) : []),
   ]
 }
 export const METHOD = [
-  'An estimate for an accountant to review. Not tax advice and not a tax return. It covers one wallet.',
+  'An estimate for an accountant to review. Not tax advice and not a tax return. It covers only the wallets listed above.',
   'Each gain or loss is worked out in US dollars, oldest purchase first (FIFO), then converted to naira at the Central Bank of Nigeria NFEM weighted average for the date of sale. Source: NRS Information Circular 2026/21, sections 9.1 to 9.4.',
   'The circular says prices must come from a source approved by NRS. We found no published list of approved sources as of 9 December 2026, so CoinGecko prices are unconfirmed.',
   'Where the Central Bank published no rate, the naira result is left out. No nearby rate is used in its place.',
   'Tokens sent to your own wallet, sent as a gift or staked are not treated as sales (sections 7.2.2 and 7.2.3, and table 7.1 item 15). Paying someone in tokens is (item 5). Offset takes your word for which it was.',
   'Where no more than 1 part in 10,000 of a sale has no known cost, that part is treated as costing nothing, which can only overstate the gain.',
+  'A cost marked ESTIMATE is the market price when the tokens arrived, not what was paid. A reward is costed at its market price on arrival (section 9.5(4)), and that value is also income for the year it arrived.',
   'Nobody has reviewed this method yet.',
 ]
 
@@ -150,7 +152,7 @@ export async function pdf(report: Report, data: Imported, now: number): Promise<
   const rows = sheet(report, data)
   if (!rows.length) text(`No sales found for ${report.year}.`, M)
   for (const r of rows) {
-    const notes = wrap([r.costSource === 'Entered by you' || r.costSource.includes('Entered') ? `${r.costSource}.` : '', `Acquired ${r.acquired || 'not known'}.`, r.notes.replace(/[A-Z_]+: /g, '')].filter(Boolean).join(' '), sans, 6.5, 120)
+    const notes = wrap([/Entered|ESTIMATE|Reward/.test(r.costSource) ? `${r.costSource}.` : '', `Acquired ${r.acquired || 'not known'}.`, r.notes.replace(/[A-Z_]+: /g, '')].filter(Boolean).join(' '), sans, 6.5, 120)
     const h = Math.max(20, notes.length * 8 + 6)
     if (y - h < M + 20) fresh(true)
     const vals = [r.date, r.token || `${r.mint.slice(0, 4)}...${r.mint.slice(-4)}`, new Decimal(r.quantity).lt(1) ? new Decimal(r.quantity).toSignificantDigits(5).toFixed() : two(r.quantity), two(r.proceedsUsd), two(r.costUsd), two(r.resultUsd), r.rate === AWAITING ? 'Awaiting' : two(r.rate), r.resultNgn === AWAITING ? 'Awaiting review' : two(r.resultNgn), r.counted]

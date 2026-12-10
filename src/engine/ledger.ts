@@ -45,7 +45,7 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
       if (n <= 0n) return
       left -= n
       const lot: Lot = {
-        id: `${e.signature}:${mint}:entered${i}`, mint, acquiredAt: l.acquiredAt, signature: e.signature, raw: n, basis: 'entered',
+        id: `${e.signature}:${mint}:entered${i}`, mint, acquiredAt: l.acquiredAt, signature: e.signature, raw: n, basis: l.basis ?? 'entered',
         costUsd: l.costUsd === null ? null : n === l.raw ? l.costUsd : l.costUsd.mul(toDec(n)).div(toDec(l.raw)),
         issue: l.costUsd === null ? 'ENTERED_FX' : undefined,
       }

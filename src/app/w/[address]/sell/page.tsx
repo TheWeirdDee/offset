@@ -26,7 +26,8 @@ const dollars = (raw: string) => new Decimal(raw).div(1e6)
 
 export default function Sell() {
   const w = useReady()
-  const { ledger, data, address, fx, example } = w
+  const { ledger, data, address, fx, example, linked } = w
+  const [elsewhere, setElsewhere] = useState<Record<string, bigint>>({})
   const [holdings, setHoldings] = useState<Holding[] | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
   const [quotes, setQuotes] = useState<Record<string, Checked>>({})
@@ -48,11 +49,17 @@ export default function Sell() {
 
   const loadHoldings = useCallback(() => {
     setError(null)
-    const held = example ? exampleHoldings() : api<Holding[]>(`/api/holdings?address=${address}`)
+    const held = example ? exampleHoldings() : Promise.all([address, ...linked].map((a) => api<Holding[]>(`/api/holdings?address=${a}`))).then(([own, ...others]) => {
+      // Purchases are pooled across the user's wallets, so balances are compared pooled too. Only this wallet can sell.
+      const sum: Record<string, bigint> = {}
+      for (const h of others.flat()) sum[h.mint] = (sum[h.mint] ?? 0n) + BigInt(h.raw)
+      setElsewhere(sum)
+      return own!
+    })
     held.then(setHoldings, (e) => setError(e instanceof ApiError ? e : new ApiError('DOWN', 'Something went wrong.')))
     // The example's holdings come from its own ledger, which never changes under it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [address, example])
+  }, [address, example, linked])
   useEffect(loadHoldings, [loadHoldings])
   useEffect(() => {
     get<PendingSale[]>(pendingKey(address)).then((p) => setPending(pendingList(p))).catch(() => {})
@@ -85,12 +92,13 @@ export default function Sell() {
       const lots = ledger.lots.get(h.mint) ?? []
       const held = lots.reduce((n, l) => n + l.raw, 0n)
       const raw = ((BigInt(h.raw) * BigInt(share[h.mint] ?? 100)) / 100n || 1n).toString()
+      const total = BigInt(h.raw) + (elsewhere[h.mint] ?? 0n)
       const cost = nextCost(lots, BigInt(raw))
       const known = cost !== null
       return {
         h, raw, worth: h.valueUsd ? new Decimal(h.valueUsd) : null,
-        cost: held === BigInt(h.raw) ? cost : null,
-        why: held !== BigInt(h.raw) && known ? 'changed' : known ? 'ok' : 'cost',
+        cost: held === total ? cost : null,
+        why: held !== total && known ? 'changed' : known ? 'ok' : 'cost',
       }
     })
   // With a known cost first, then what is worth something. The rest is spam, and is folded away.

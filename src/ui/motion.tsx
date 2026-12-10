@@ -38,10 +38,11 @@ export function Nav() {
   )
 }
 
+/** Two ink dots, printed slightly off. */
 export const Mark = () => (
-  <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true">
-    <defs><linearGradient id="mark" x1="0" y1="1" x2="1" y2="0"><stop stopColor="#0257ff" /><stop offset=".45" stopColor="#60f2ff" /><stop offset=".75" stopColor="#f27bd8" /><stop offset="1" stopColor="#ffa768" /></linearGradient></defs>
-    <path fill="url(#mark)" d="M1 4h18v7H1zM7 15h18v7H7z" />
+  <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true" style={{ isolation: 'isolate' }}>
+    <circle cx="10.5" cy="11" r="8.5" fill="#8ab23f" />
+    <circle cx="17.5" cy="17" r="8.5" fill="#1d5a34" style={{ mixBlendMode: 'multiply' }} />
   </svg>
 )
 export const Tick = () => <span className="tick"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.5 5 9l4.5-5.5" fill="none" stroke="currentColor" strokeWidth="1.6" /></svg></span>

@@ -2,11 +2,11 @@
 import { isAddress } from '@solana/kit'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { connect, useWallets } from '@/lib/wallet.ts'
 
 /** Returns a message, and whether to wipe the box because it may hold a secret. */
-function problem(a: string): { message: string; wipe?: boolean } | null {
+export function problem(a: string): { message: string; wipe?: boolean } | null {
   if (!a) return { message: 'Paste your wallet address first.' }
   if (a.startsWith('0x')) return { message: 'That’s an Ethereum address. Offset reads Solana wallets.' }
   if (a.endsWith('.sol')) return { message: 'Paste the full address instead of the .sol name.' }
@@ -29,6 +29,17 @@ export function AddressForm() {
     setError(bad.message)
     if (bad.wipe) setValue('')
   }
+  // "Review my trades" links put the cursor in the box, from this page or another.
+  useEffect(() => {
+    const focus = () => document.getElementById('address')?.focus({ preventScroll: true })
+    const onClick = (e: MouseEvent) => (e.target as Element).closest?.('a[href="/#address"]') && setTimeout(focus, 50)
+    const t = setTimeout(() => location.hash === '#address' && focus(), 300)
+    document.addEventListener('click', onClick)
+    return () => {
+      clearTimeout(t)
+      document.removeEventListener('click', onClick)
+    }
+  }, [])
   /** Only asks which address to read. Nothing is signed. */
   const use = async (w: (typeof wallets)[number]) => {
     try {

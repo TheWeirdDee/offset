@@ -45,7 +45,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="walletbar">
-        <span className="dot" title={w.address}>Wallet <b>{walletName(w.address)}</b></span>
+        <span className="dot" title={w.address}>Wallet <b>{walletName(w.address)}</b>{w.linked.length > 0 && ` and ${w.linked.length} more`}</span>
         {w.state === 'ready' && (
           <nav aria-label="This wallet">
             {TABS.map(([p, label]) => (

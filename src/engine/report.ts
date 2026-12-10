@@ -11,6 +11,8 @@ export type Report = {
   /** Only rows with a USD result AND an official rate. */
   ngn: Sum
   usd: Sum
+  /** The part of the naira total that rests on estimated costs. */
+  estimated: Sum
   /** Every sale with a dollar result, whether or not it has an exchange rate yet. */
   dollars: Sum & { sales: number }
   coverage: {
@@ -21,8 +23,10 @@ export type Report = {
     awaitingFx: number
     /** counted, but missing history could change which lots were sold */
     orderUncertain: number
-    /** counted, using a cost the user typed in */
+    /** counted, using a cost the user gave */
     entered: number
+    /** counted, using a market price as the cost */
+    estimated: number
     stablecoin: number
     /** movements explained by the user */
     answered: number
@@ -51,6 +55,7 @@ export function buildReport(ledger: Ledger, fx: FxTable, year: number, now: numb
       return { ...d, fx: rate, resultNgn, counted, excludedFor }
     })
   const counted = rows.filter((r) => r.counted)
+  const guesses = counted.filter((r) => r.lots.some((l) => l.basis === 'market'))
   const trades = rows.filter((r) => !r.stablecoin)
   const known = trades.filter((r) => r.resultUsd !== null)
   const reasons: Partial<Record<Reason, number>> = {}
@@ -59,12 +64,14 @@ export function buildReport(ledger: Ledger, fx: FxTable, year: number, now: numb
     year, rows,
     ngn: sum(counted.map((r) => r.resultNgn!)),
     usd: sum(counted.map((r) => r.resultUsd!)),
+    estimated: sum(guesses.map((r) => r.resultNgn!)),
     dollars: { ...sum(known.map((r) => r.resultUsd!)), sales: known.length },
     coverage: {
       disposals: trades.length, counted: counted.length, excluded: trades.length - counted.length,
       awaitingFx: trades.filter((r) => r.resultUsd !== null && !r.fx.ok).length,
       orderUncertain: counted.filter((r) => r.orderUncertain).length,
-      entered: counted.filter((r) => r.lots.some((l) => l.basis === 'entered')).length,
+      entered: counted.filter((r) => r.lots.some((l) => l.basis === 'entered' || l.basis === 'reward')).length,
+      estimated: guesses.length,
       stablecoin: rows.length - trades.length, answered: ledger.answered, reasons,
     },
   }

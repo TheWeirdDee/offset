@@ -46,6 +46,10 @@ export default function Method() {
 
       <h2>What you type in</h2>
       <p>If you add what you paid for a deposit, it’s dated when you bought it and marked “Entered by you” in the app and both downloads. If it covers only part of a deposit, the rest stays unknown.</p>
+      <p>If you don’t remember, Offset can use CoinGecko’s price when the tokens arrived. That isn’t what you paid, so it’s marked “Estimated”, and your result says how much of it rests on estimates. A reward or airdrop is different: its price on arrival <b>is</b> its cost. <G s="9.5(4)" /> That value is also income for the year, which Offset doesn’t work out.</p>
+
+      <h2>Several wallets</h2>
+      <p>Add your other wallets on the Result page and they’re worked out together. Moves between them aren’t sales, <G s="7.2.2" /> and the oldest purchase in any of them is used first.</p>
 
       <h2>When tokens leave your wallet</h2>
       <p>Offset can’t tell why, so it asks. Moving them to your own wallet isn’t a sale. <G s="7.2.2" /> Neither is staking. <G s="7.2.3" /> A gift isn’t taxed on the giver, <G s="7.1, item 15" /> but paying someone counts as a sale. <G s="7.1, item 5" /> Until you answer, the sales it could affect stay out of your total.</p>
@@ -57,7 +61,7 @@ export default function Method() {
       <ul>
         <li>Lending, staking, liquidity pools, bridges and anything else that isn’t a plain swap or transfer.</li>
         <li>Sales of tokens whose cost isn’t known, or that tokens you haven’t explained yet might have touched.</li>
-        <li>Trades on exchanges and in other wallets.</li>
+        <li>Trades on exchanges, and in wallets you haven’t added.</li>
         <li>Income, airdrops, stamp duty, tax already withheld, and the tax you’ll owe.</li>
       </ul>
       <p>Network fees reduce your SOL but aren’t treated as sales or added to costs, because the guidelines don’t say how to treat them. Deposits under 0.00001 SOL are ignored as spam.</p>

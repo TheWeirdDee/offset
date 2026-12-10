@@ -26,7 +26,7 @@ export type Answer = 'own' | 'gift' | 'payment'
 export type Amount = { mint: string; raw: bigint }
 
 /** A purchase the user typed in. costUsd is null when its naira amount can't be converted yet. */
-export type EnteredLot = { raw: bigint; acquiredAt: number; costUsd: Decimal | null }
+export type EnteredLot = { raw: bigint; acquiredAt: number; costUsd: Decimal | null; basis?: 'entered' | 'market' | 'reward' }
 
 type Base = { signature: string; slot: number; /** position among same-slot events */ order: number; time: number }
 
@@ -48,7 +48,8 @@ export type Lot = {
   raw: bigint
   /** null whenever `issue` is set */
   costUsd: Decimal | null
-  basis: 'swap' | 'entered' | 'unknown'
+  /** market: an estimate, CoinGecko's price on arrival. reward: the same price, but as the circular sets it (9.5(4)). */
+  basis: 'swap' | 'entered' | 'market' | 'reward' | 'unknown'
   issue?: Reason
   /** signatures of unexplained movements that cast doubt on this lot */
   doubts?: string[]

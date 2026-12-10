@@ -3,7 +3,7 @@ import { fxFor, lagosDate, type FxTable } from '../engine/fx.ts'
 import type { EnteredLot } from '../engine/types.ts'
 
 /** One purchase typed in by the user. `key` is the deposit it explains: signature:mint. */
-export type Entry = { id: string; key: string; date: string; amount: string; paid: string; currency: 'USD' | 'NGN' }
+export type Entry = { id: string; key: string; date: string; amount: string; paid: string; currency: 'USD' | 'NGN'; /** absent: typed in. Otherwise CoinGecko's price when it arrived, as an estimate or for a reward. */ basis?: 'market' | 'reward' }
 
 const number = (s: string) => {
   const t = s.replace(/,/g, '').trim()
@@ -37,7 +37,7 @@ export function toLots(entries: Entry[], fx: FxTable, decimals: (mint: string) =
     const rate = e.currency === 'NGN' ? fxFor(fx, acquiredAt, now) : null
     const costUsd = !rate ? new Decimal(e.paid) : rate.ok ? new Decimal(e.paid).div(rate.rate) : null
     const raw = BigInt(new Decimal(e.amount).mul(new Decimal(10).pow(decimals(mint))).toFixed(0))
-    ;(out[e.key] ??= []).push({ raw, acquiredAt, costUsd })
+    ;(out[e.key] ??= []).push({ raw, acquiredAt, costUsd, basis: e.basis })
   }
   for (const list of Object.values(out)) list.sort((a, b) => a.acquiredAt - b.acquiredAt)
   return out

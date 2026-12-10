@@ -20,7 +20,8 @@ A wallet usually can't support every sale. Tokens arrive from an exchange with n
 
 - **Result.** Realised gains and losses for the year, counting only sales with a known cost, price and official rate.
 - **Sales.** Every sale, the purchases it used, and links to the transaction, price source and rate.
-- **Gaps.** Say what you paid for tokens that arrived, and where tokens went when they left. It stays on your device, and costs are labelled "Entered by you" everywhere, including both downloads.
+- **Wallets.** Add your other wallets and they're worked out as one, so a cost follows tokens you moved.
+- **Gaps.** Say what you paid for tokens that arrived, or take CoinGecko's price that day as a labelled estimate, and where tokens went when they left. It stays on your device, and costs are labelled "Entered by you" everywhere, including both downloads.
 - **Sell.** Pick something you hold and how much of it, get a live Jupiter quote, and see how selling would change your result. If you go ahead, your own wallet signs it.
 - **Export.** A PDF and a CSV whose rows add up to their totals.
 
@@ -105,11 +106,17 @@ When tokens leave a wallet, Offset asks why. Your own wallet, staking and gifts 
 ## Limits
 
 - **Not tax advice, and not a tax return.** No accountant has reviewed the method yet.
-- One wallet at a time, for 2026. Exchange trades and other wallets aren't seen.
+- Up to five Solana wallets together, for sales in 2026. Trades made on an exchange aren't seen.
 - The guidelines want prices from a source the Nigeria Revenue Service has approved. We found no published list as of 9 December 2026.
 - No official rate on weekends and holidays: those sales show dollars, say "Awaiting exchange-rate review", and stay out of the naira total.
 - Reads up to 3,000 transactions, and says so when there are more.
 - Network fees aren't added to costs, because the guidelines don't say how to treat them.
+
+## Next
+
+- Read an exchange's downloaded order history, so those costs don't have to be typed.
+- A year picker, once there's a 2027 to pick. Purchases from earlier years already count.
+- An accountant's review of the method.
 
 ## Privacy
 

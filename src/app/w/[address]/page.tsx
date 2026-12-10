@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { lagosDate } from '@/engine/fx.ts'
 import { daysLeft, day, moment, plural, REPORT_YEAR } from '@/lib/words.ts'
 import { Credit, Dollars, Empty, Naira } from '@/ui/bits.tsx'
+import { Wallets } from '@/ui/wallets.tsx'
 import { useReady } from '@/ui/workspace.tsx'
 
 export default function Result() {
@@ -70,9 +71,10 @@ export default function Result() {
               {c.awaitingFx > 0 && <p className="wait">{plural(c.awaitingFx, 'sale')} awaiting exchange-rate review.</p>}
               {c.orderUncertain > 0 && <p className="help">{plural(c.orderUncertain, 'counted sale')} could change once missing costs are filled in.</p>}
               {c.entered > 0 && <p className="help">{plural(c.entered, 'counted sale')} {c.entered === 1 ? 'uses' : 'use'} a cost entered by you.</p>}
+              {c.estimated > 0 && <p className="wait">{plural(c.estimated, 'counted sale')} {c.estimated === 1 ? 'uses' : 'use'} an estimated cost. That’s <Naira value={report.estimated.net} dp={0} /> of your net result.</p>}
             </div>
           </section>
-          <p className="help">Estimate for one Solana wallet. These are realised results: what you gained or lost on things you actually sold, not your tax bill.</p>
+          <p className="help">{w.linked.length ? `Estimate for ${w.linked.length + 1} Solana wallets.` : 'Estimate for one Solana wallet.'} These are realised results: what you gained or lost on things you actually sold, not your tax bill.</p>
         </>
       )}
       </div>
@@ -87,6 +89,7 @@ export default function Result() {
         </section>
       )}
       </div>
+      {!w.example && <Wallets />}
       <section className="scope">
         <p>
           Read {moment(data.importedAt)}: {plural(data.facts.length, 'transaction')}{data.earliest ? ` going back to ${day(data.earliest)}` : ''}.
