@@ -32,7 +32,10 @@ export async function quote(wallet: string, mint: string, raw: string): Promise<
   const at = Math.floor(Date.now() / 1000)
   const key = process.env.JUPITER_API_KEY?.trim()
   const q = new URLSearchParams({ inputMint: mint, outputMint: USDC, amount: raw, taker: wallet, slippageBps: '100' })
-  const { status, body } = await getJson(`https://api.jup.ag/swap/v2/build?${q}`, { headers: key ? { 'x-api-key': key } : {} }, 'Jupiter')
+  const url = `https://api.jup.ag/swap/v2/build?${q}`
+  const free = () => getJson(url, {}, 'Jupiter')
+  // A wrong or expired key is worse than none: Jupiter also answers without one, only slower.
+  const { status, body } = key ? await getJson(url, { headers: { 'x-api-key': key } }, 'Jupiter').then((r) => (r.status === 401 ? free() : r), free) : await free()
   if (status === 400) return { quote: { ok: false, mint, raw, at }, build: null }
   if (status !== 200) throw new Upstream('DOWN', 'Jupiter is not available')
   const b = Build.safeParse(body)
