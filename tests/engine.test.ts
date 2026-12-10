@@ -197,3 +197,37 @@ describe('reporting', () => {
     expect(r.ngn.net.toString()).toBe('0')
   })
 })
+
+describe('what the user says about tokens that left', () => {
+  const out = (raw: bigint, o: object = {}): LedgerEvent => ({ ...base(MAR2), kind: 'transfer_out', asset: { mint: A, raw }, ...o })
+  it.each(['own', 'gift'] as const)('%s: uses the oldest lot and clears the doubt', (answer) => {
+    const rows = trades([buy(MAR2, A, 5n, 10), buy(MAR2, A, 5n, 20), out(5n, { answer }), sell(MAR3, A, 5n, 50)])
+    expect(rows).toHaveLength(1)
+    expect(rows[0]!.resultUsd!.toString()).toBe('30')
+  })
+  it('a payment is a sale at its value, and the rest still counts', () => {
+    const rows = trades([buy(MAR2, A, 10n, 10), out(5n, { answer: 'payment', valuation: usd(40) }), sell(MAR3, A, 5n, 50)])
+    expect(rows.map((r) => r.resultUsd!.toString())).toEqual(['35', '45'])
+    expect(rows[0]!.received).toBeNull()
+  })
+  it('an unpriced payment is left out, not guessed', () => expect(trades([buy(MAR2, A, 10n, 10), out(5n, { answer: 'payment' })])[0]!.issues).toEqual(['NO_PRICE']))
+  it('names the movement to ask about', () => {
+    const first = buy(MAR2, A, 10n, 10), o = out(1n)
+    expect(trades([first, o, sell(MAR3, A, 9n, 50)])[0]!.lots[0]!.doubts).toEqual([o.signature])
+  })
+  it('an explained staking move no longer blocks sales', () => {
+    expect(trades([buy(MAR2, A, 10n, 10), { ...base(MAR2), kind: 'review', deltas: [{ mint: A, delta: -1n }], detail: '', answer: 'own' }, sell(MAR3, A, 9n, 50)])[0]!.resultUsd!.toString()).toBe('41')
+  })
+})
+
+describe('small unknowns and missing history', () => {
+  it('spam too small to matter does not sink a sale, and is still disclosed', () => {
+    const [row] = trades([{ ...base(MAR2), kind: 'transfer_in', asset: { mint: A, raw: 10_001n } }, buy(MAR2, A, 100_000_000_000n, 100), sell(MAR3, A, 100_000_000_000n, 150)])
+    expect(row!.resultUsd!.toNumber()).toBeCloseTo(50, 3)
+    expect(row!.unresolvedRaw).toBe(10_001n)
+  })
+  it('more than 1 in 10,000 does', () => expect(trades([{ ...base(MAR2), kind: 'transfer_in', asset: { mint: A, raw: 2n } }, buy(MAR2, A, 10_000n, 100), sell(MAR3, A, 10_000n, 150)])[0]!.resultUsd).toBeNull())
+  it.each<[string, object]>([['a gap', { kind: 'gap', mint: A, delta: 5n, opening: false }], ['an unsupported arrival', { kind: 'review', deltas: [{ mint: A, delta: 5n }], detail: '' }]])('%s flags the sales it could change', (_, e) => {
+    expect(run([buy(MAR2, A, 10n, 10), { ...base(MAR2), ...e } as LedgerEvent, sell(MAR3, A, 5n, 50)]).coverage).toMatchObject({ counted: 1, orderUncertain: 1 })
+  })
+})

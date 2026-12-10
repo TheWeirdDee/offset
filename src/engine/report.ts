@@ -11,6 +11,8 @@ export type Report = {
   /** Only rows with a USD result AND an official rate. */
   ngn: Sum
   usd: Sum
+  /** Every sale with a dollar result, whether or not it has an exchange rate yet. */
+  dollars: Sum & { sales: number }
   coverage: {
     disposals: number
     counted: number
@@ -22,6 +24,8 @@ export type Report = {
     /** counted, using a cost the user typed in */
     entered: number
     stablecoin: number
+    /** movements explained by the user */
+    answered: number
     reasons: Partial<Record<Reason, number>>
   }
 }
@@ -48,18 +52,20 @@ export function buildReport(ledger: Ledger, fx: FxTable, year: number, now: numb
     })
   const counted = rows.filter((r) => r.counted)
   const trades = rows.filter((r) => !r.stablecoin)
+  const known = trades.filter((r) => r.resultUsd !== null)
   const reasons: Partial<Record<Reason, number>> = {}
   for (const r of trades) if (!r.counted) for (const x of r.excludedFor) reasons[x] = (reasons[x] ?? 0) + 1
   return {
     year, rows,
     ngn: sum(counted.map((r) => r.resultNgn!)),
     usd: sum(counted.map((r) => r.resultUsd!)),
+    dollars: { ...sum(known.map((r) => r.resultUsd!)), sales: known.length },
     coverage: {
       disposals: trades.length, counted: counted.length, excluded: trades.length - counted.length,
       awaitingFx: trades.filter((r) => r.resultUsd !== null && !r.fx.ok).length,
       orderUncertain: counted.filter((r) => r.orderUncertain).length,
       entered: counted.filter((r) => r.lots.some((l) => l.basis === 'entered')).length,
-      stablecoin: rows.length - trades.length, reasons,
+      stablecoin: rows.length - trades.length, answered: ledger.answered, reasons,
     },
   }
 }

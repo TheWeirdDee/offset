@@ -20,6 +20,9 @@ export type Valuation =
   | { ok: true; usd: Decimal; source: string; observedAt: number; granularity: string; ref?: string }
   | { ok: false; reason: 'NO_PRICE'; detail: string }
 
+/** What the user said about tokens that left. A payment is a sale (circular 7.1, item 5); the others are not (7.2.2, 7.2.3, item 15). */
+export type Answer = 'own' | 'gift' | 'payment'
+
 export type Amount = { mint: string; raw: bigint }
 
 /** A purchase the user typed in. costUsd is null when its naira amount can't be converted yet. */
@@ -31,10 +34,10 @@ export type LedgerEvent = Base &
   (
     | { kind: 'swap'; out: Amount; in: Amount; valuation: Valuation; solCost?: bigint }
     | { kind: 'transfer_in'; asset: Amount; entered?: EnteredLot[] }
-    | { kind: 'transfer_out'; asset: Amount; solCost?: bigint }
+    | { kind: 'transfer_out'; asset: Amount; solCost?: bigint; answer?: Answer; valuation?: Valuation }
     | { kind: 'fee'; asset: Amount }
     | { kind: 'gap'; mint: string; delta: bigint; opening: boolean; entered?: EnteredLot[] }
-    | { kind: 'review'; deltas: { mint: string; delta: bigint }[]; detail: string; solCost?: bigint }
+    | { kind: 'review'; deltas: { mint: string; delta: bigint }[]; detail: string; solCost?: bigint; answer?: Answer; entered?: Record<string, EnteredLot[]> }
   )
 
 export type Lot = {
@@ -47,9 +50,11 @@ export type Lot = {
   costUsd: Decimal | null
   basis: 'swap' | 'entered' | 'unknown'
   issue?: Reason
+  /** signatures of unexplained movements that cast doubt on this lot */
+  doubts?: string[]
 }
 
-export type LotUse = { lotId: string; signature: string; acquiredAt: number; raw: bigint; costUsd: Decimal | null; basis: Lot['basis']; issue?: Reason }
+export type LotUse = { lotId: string; signature: string; acquiredAt: number; raw: bigint; costUsd: Decimal | null; basis: Lot['basis']; issue?: Reason; doubts?: string[] }
 
 export type Disposal = {
   id: string
@@ -57,7 +62,8 @@ export type Disposal = {
   time: number
   mint: string
   raw: bigint
-  received: Amount
+  /** null when it was spent rather than swapped */
+  received: Amount | null
   stablecoin: boolean
   valuation: Valuation
   proceedsUsd: Decimal | null
@@ -71,4 +77,4 @@ export type Disposal = {
   orderUncertain: boolean
 }
 
-export type ReviewItem = { signature: string; time: number; reason: Reason; mints: string[]; raw?: bigint; detail: string }
+export type ReviewItem = { signature: string; time: number; reason: Reason; mints: string[]; raw?: bigint; detail: string; /** tokens of unknown cost arrived, so a typed-in cost can fix it */ inbound?: boolean }

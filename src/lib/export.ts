@@ -3,7 +3,7 @@ import { PDFDocument, rgb, StandardFonts, PDFName, PDFString, type PDFFont, type
 import { assertReport, type Report, type Row } from '../engine/report.ts'
 import { lagosDate } from '../engine/fx.ts'
 import type { Imported } from './import.ts'
-import { AWAITING, REASON, txLink } from './words.ts'
+import { AWAITING, EXAMPLE, REASON, txLink } from './words.ts'
 
 import { NRS } from './links.ts'
 const CBN = 'https://www.cbn.gov.ng/rates/ExchRateByCurrency.html'
@@ -40,8 +40,10 @@ export function sheet(report: Report, data: Imported): SheetRow[] {
 /** The header block both files carry. */
 export function facts(report: Report, data: Imported, now: number): [string, string][] {
   const c = report.coverage
+  // Sales that all lack a figure add up to "not known", never to nothing.
+  const total = (d: Decimal) => (c.counted || !c.disposals ? d.toFixed(2) : 'Not known')
   return [
-    ['Wallet', data.address],
+    ['Wallet', data.address === EXAMPLE ? 'EXAMPLE. The trades in this file are made up.' : data.address],
     ['Reporting period', `1 January ${report.year} to 31 December ${report.year}, Lagos time`],
     ['Data through', `${stamp(data.importedAt)} Lagos time`],
     ['Made', `${stamp(now)} Lagos time`],
@@ -52,10 +54,11 @@ export function facts(report: Report, data: Imported, now: number): [string, str
     ['Sales left out', String(c.excluded)],
     ['Left out, awaiting exchange-rate review', String(c.awaitingFx)],
     ['Counted, using a cost entered by you', String(c.entered)],
+    ['Transfers out explained by you', String(c.answered)],
     ['Counted, but missing history could change the result', String(c.orderUncertain)],
-    ['Gains (NGN)', report.ngn.gains.toFixed(2)],
-    ['Losses (NGN)', report.ngn.losses.toFixed(2)],
-    ['Net (NGN)', report.ngn.net.toFixed(2)],
+    ['Gains (NGN)', total(report.ngn.gains)],
+    ['Losses (NGN)', total(report.ngn.losses)],
+    ['Net (NGN)', total(report.ngn.net)],
   ]
 }
 export const METHOD = [
@@ -63,6 +66,8 @@ export const METHOD = [
   'Each gain or loss is worked out in US dollars, oldest purchase first (FIFO), then converted to naira at the Central Bank of Nigeria NFEM weighted average for the date of sale. Source: NRS Information Circular 2026/21, sections 9.1 to 9.4.',
   'The circular says prices must come from a source approved by NRS. We found no published list of approved sources as of 9 December 2026, so CoinGecko prices are unconfirmed.',
   'Where the Central Bank published no rate, the naira result is left out. No nearby rate is used in its place.',
+  'Tokens sent to your own wallet, sent as a gift or staked are not treated as sales (sections 7.2.2 and 7.2.3, and table 7.1 item 15). Paying someone in tokens is (item 5). Offset takes your word for which it was.',
+  'Where no more than 1 part in 10,000 of a sale has no known cost, that part is treated as costing nothing, which can only overstate the gain.',
   'Nobody has reviewed this method yet.',
 ]
 
@@ -89,7 +94,7 @@ export async function pdf(report: Report, data: Imported, now: number): Promise<
   let page!: PDFPage
   let y = 0
   // The built-in font is Latin only, so token names in other scripts fall back to "?"; the address is on the row too.
-  const safe = (s: string) => [...s.replace(/₦/g, 'NGN ').replace(/−/g, '-').replace(/…/g, '...').replace(/’/g, "'")].map((c) => (c.charCodeAt(0) < 256 && c.charCodeAt(0) > 31 ? c : '?')).join('')
+  const safe = (s: string) => [...s.replace(/₦/g, 'NGN ').replace(/−/g, '-').replace(/…/g, '...').replace(/’/g, "'")].map((c) => (c.charCodeAt(0) < 256 && c.charCodeAt(0) > 31 && !(c.charCodeAt(0) > 126 && c.charCodeAt(0) < 160) ? c : '?')).join('')
   const fit = (s: string, f: PDFFont, size: number, w: number) => {
     let t = safe(s)
     if (f.widthOfTextAtSize(t, size) <= w) return t
@@ -155,7 +160,7 @@ export async function pdf(report: Report, data: Imported, now: number): Promise<
     for (const l of notes) { text(l, x + 8, { size: 6.5, color: soft }); y -= 8 }
     y = top
     text(`${r.signature.slice(0, 8)}...`, x + 132, { size: 7, color: green })
-    link(txLink(r.signature), x + 132, 44)
+    if (txLink(r.signature)) link(txLink(r.signature), x + 132, 44)
     y = top - h + 10
     page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.4, color: rule })
     y -= 11

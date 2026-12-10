@@ -108,3 +108,9 @@ export async function minuteClose(mint: string, time: number): Promise<Observati
   const c = r.data.attributes.ohlcv_list[0]
   return c && c[4] ? { at: c[0]!, price: c[4] } : null
 }
+
+const Worth = z.object({ data: z.array(z.object({ attributes: z.object({ address: z.string(), price_usd: z.string().nullish(), total_reserve_in_usd: z.string().nullish() }) })) })
+export async function worth(mints: string[]): Promise<Record<string, { price: string | null; reserve: string | null }>> {
+  const r = await cg(`/onchain/networks/solana/tokens/multi/${mints.join(',')}`, Worth)
+  return Object.fromEntries(r.data.map(({ attributes: a }) => [a.address, { price: a.price_usd ?? null, reserve: a.total_reserve_in_usd ?? null }]))
+}

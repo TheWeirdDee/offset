@@ -17,7 +17,7 @@ export const Credit = () => (
     <a href="https://www.coingecko.com/en/api/">Data by Coingecko API</a>
   </p>
 )
-export const Out = ({ href, children }: { href: string; children: ReactNode }) => (
+export const Out = ({ href, children }: { href: string; children: ReactNode }) => !href ? <span className="quiet">Example, not on Solana</span> : (
   <a href={href} target="_blank" rel="noreferrer">
     {children}
     <span className="sr"> (opens in a new tab)</span>

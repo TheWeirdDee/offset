@@ -27,9 +27,9 @@ export function Motion() {
   return null
 }
 
-export function Nav({ example }: { example: boolean }) {
+export function Nav() {
   const path = usePathname()
-  const links: [string, string][] = [...(example ? [['/example', 'Example'] as [string, string]] : []), ['/method', 'How it works'], ['/#faq', 'Questions']]
+  const links: [string, string][] = [['/w/example', 'Example'], ['/method', 'How it works'], ['/#faq', 'Questions']]
   return (
     <nav aria-label="Main">
       {links.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? 'page' : undefined}>{label}</Link>)}

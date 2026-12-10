@@ -1,0 +1,623 @@
+{
+ "facts": [
+  {
+   "signature": "example-1",
+   "slot": 1,
+   "time": 1749553200,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "transfer_in",
+    "asset": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "6000000000"
+     }
+    },
+    "fee": {
+     "$n": "0"
+    }
+   }
+  },
+  {
+   "signature": "example-2",
+   "slot": 2,
+   "time": 1749639600,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "1974030000"
+     }
+    },
+    "in": {
+     "mint": "So11111111111111111111111111111111111111112",
+     "raw": {
+      "$n": "12000000000"
+     }
+    }
+   }
+  },
+  {
+   "signature": "example-3",
+   "slot": 3,
+   "time": 1751972400,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "345900000"
+     }
+    },
+    "in": {
+     "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "raw": {
+      "$n": "800000000"
+     }
+    }
+   }
+  },
+  {
+   "signature": "example-4",
+   "slot": 4,
+   "time": 1758020400,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "698060000"
+     }
+    },
+    "in": {
+     "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+     "raw": {
+      "$n": "3000000000000"
+     }
+    }
+   }
+  },
+  {
+   "signature": "example-5",
+   "slot": 5,
+   "time": 1768388400,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "raw": {
+      "$n": "600000000"
+     }
+    },
+    "in": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "136800000"
+     }
+    }
+   }
+  },
+  {
+   "signature": "example-6",
+   "slot": 6,
+   "time": 1770721200,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "439760000"
+     }
+    },
+    "in": {
+     "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "raw": {
+      "$n": "3000000000"
+     }
+    }
+   }
+  },
+  {
+   "signature": "example-7",
+   "slot": 7,
+   "time": 1773140400,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "transfer_in",
+    "asset": {
+     "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+     "raw": {
+      "$n": "900000000"
+     }
+    },
+    "fee": {
+     "$n": "0"
+    }
+   }
+  },
+  {
+   "signature": "example-8",
+   "slot": 8,
+   "time": 1776250800,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+     "raw": {
+      "$n": "1200000000000"
+     }
+    },
+    "in": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "70910000"
+     }
+    }
+   }
+  },
+  {
+   "signature": "example-9",
+   "slot": 9,
+   "time": 1778583600,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+     "raw": {
+      "$n": "900000000"
+     }
+    },
+    "in": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "202050000"
+     }
+    }
+   }
+  },
+  {
+   "signature": "example-10",
+   "slot": 10,
+   "time": 1781348400,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "raw": {
+      "$n": "200000000"
+     }
+    },
+    "in": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "34510000"
+     }
+    }
+   }
+  },
+  {
+   "signature": "example-11",
+   "slot": 11,
+   "time": 1784113200,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "So11111111111111111111111111111111111111112",
+     "raw": {
+      "$n": "2000000000"
+     }
+    },
+    "in": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "154620000"
+     }
+    }
+   }
+  },
+  {
+   "signature": "example-12",
+   "slot": 12,
+   "time": 1786446000,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "212430000"
+     }
+    },
+    "in": {
+     "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+     "raw": {
+      "$n": "1500000000"
+     }
+    }
+   }
+  },
+  {
+   "signature": "example-13",
+   "slot": 13,
+   "time": 1788865200,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "transfer_out",
+    "asset": {
+     "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+     "raw": {
+      "$n": "300000000000"
+     }
+    },
+    "fee": {
+     "$n": "0"
+    }
+   }
+  },
+  {
+   "signature": "example-14",
+   "slot": 14,
+   "time": 1791975600,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
+     "raw": {
+      "$n": "2500000000"
+     }
+    },
+    "in": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "819960000"
+     }
+    }
+   }
+  },
+  {
+   "signature": "example-15",
+   "slot": 15,
+   "time": 1792494000,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+     "raw": {
+      "$n": "800000000000"
+     }
+    },
+    "in": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "23290000"
+     }
+    }
+   }
+  },
+  {
+   "signature": "example-16",
+   "slot": 16,
+   "time": 1794913200,
+   "accounts": [],
+   "decimals": {
+    "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": 6,
+    "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": 5,
+    "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": 6,
+    "So11111111111111111111111111111111111111112": 9,
+    "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": 6
+   },
+   "what": {
+    "kind": "swap",
+    "venue": "Example",
+    "solCost": {
+     "$n": "0"
+    },
+    "out": {
+     "mint": "So11111111111111111111111111111111111111112",
+     "raw": {
+      "$n": "1000000000"
+     }
+    },
+    "in": {
+     "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+     "raw": {
+      "$n": "72060000"
+     }
+    }
+   }
+  }
+ ],
+ "valuations": {
+  "example-2": {
+   "ok": true,
+   "usd": "1974.03",
+   "source": "CoinGecko SOL price",
+   "observedAt": 1749639600,
+   "granularity": "nearest hour"
+  },
+  "example-3": {
+   "ok": true,
+   "usd": "345.9",
+   "source": "CoinGecko price",
+   "observedAt": 1751972400,
+   "granularity": "nearest hour"
+  },
+  "example-4": {
+   "ok": true,
+   "usd": "698.06",
+   "source": "CoinGecko price",
+   "observedAt": 1758020400,
+   "granularity": "nearest hour"
+  },
+  "example-5": {
+   "ok": true,
+   "usd": "136.8",
+   "source": "CoinGecko pool price",
+   "observedAt": 1768387740,
+   "granularity": "minute"
+  },
+  "example-6": {
+   "ok": true,
+   "usd": "439.76",
+   "source": "CoinGecko price",
+   "observedAt": 1770721200,
+   "granularity": "nearest hour"
+  },
+  "example-8": {
+   "ok": true,
+   "usd": "70.91",
+   "source": "CoinGecko price",
+   "observedAt": 1776250800,
+   "granularity": "nearest hour"
+  },
+  "example-9": {
+   "ok": true,
+   "usd": "202.05",
+   "source": "CoinGecko pool price",
+   "observedAt": 1778583600,
+   "granularity": "minute"
+  },
+  "example-10": {
+   "ok": true,
+   "usd": "34.51",
+   "source": "CoinGecko pool price",
+   "observedAt": 1781348100,
+   "granularity": "minute"
+  },
+  "example-11": {
+   "ok": true,
+   "usd": "154.62",
+   "source": "CoinGecko SOL price",
+   "observedAt": 1784113200,
+   "granularity": "nearest hour"
+  },
+  "example-12": {
+   "ok": true,
+   "usd": "212.43",
+   "source": "CoinGecko pool price",
+   "observedAt": 1786446000,
+   "granularity": "minute"
+  },
+  "example-14": {
+   "ok": true,
+   "usd": "819.96",
+   "source": "CoinGecko price",
+   "observedAt": 1791975600,
+   "granularity": "nearest hour"
+  },
+  "example-15": {
+   "ok": true,
+   "usd": "23.29",
+   "source": "CoinGecko pool price",
+   "observedAt": 1792494000,
+   "granularity": "minute"
+  },
+  "example-16": {
+   "ok": true,
+   "usd": "72.06",
+   "source": "CoinGecko SOL price",
+   "observedAt": 1794913200,
+   "granularity": "nearest hour"
+  },
+  "example-13": {
+   "ok": true,
+   "usd": "9.4115748870557232",
+   "source": "CoinGecko pool price",
+   "observedAt": 1788864660,
+   "granularity": "minute",
+   "ref": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+  }
+ },
+ "tokens": {
+  "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN": {
+   "symbol": "JUP",
+   "name": "Jupiter",
+   "decimals": 6
+  },
+  "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263": {
+   "symbol": "BONK",
+   "name": "Bonk",
+   "decimals": 5
+  },
+  "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm": {
+   "symbol": "WIF",
+   "name": "dogwifhat",
+   "decimals": 6
+  },
+  "So11111111111111111111111111111111111111112": {
+   "symbol": "SOL",
+   "name": "Solana",
+   "decimals": 9
+  },
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v": {
+   "symbol": "USDC",
+   "name": "USD Coin",
+   "decimals": 6
+  }
+ }
+}

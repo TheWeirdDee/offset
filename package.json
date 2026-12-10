@@ -11,6 +11,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "make:example": "node --env-file=.env scripts/make-example.ts",
     "check:fx": "node scripts/check-fx.ts",
     "check:wallet": "node --env-file=.env scripts/check-wallet.ts",
     "check:import": "node --env-file=.env scripts/check-import.ts",

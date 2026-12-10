@@ -26,7 +26,7 @@ export async function isWallet(address: string): Promise<boolean> {
 }
 export type Sig = { signature: string; slot: number; time: number }
 export async function signatures(address: string, before?: string): Promise<Sig[]> {
-  const r = await rpc('getSignaturesForAddress', [address, { limit: 1000, ...(before ? { before } : {}) }])
+  const r = await rpc('getSignaturesForAddress', [address, { limit: 1000, commitment: 'confirmed', ...(before ? { before } : {}) }])
   return (r ?? []).map((s: any) => ({ signature: s.signature, slot: s.slot, time: s.blockTime ?? 0 }))
 }
 const BUDGET_MS = 40_000 // well inside the function's own limit, so a slow endpoint returns what it has
@@ -35,7 +35,7 @@ export async function facts(wallet: string, sigs: string[]): Promise<{ facts: Tx
   const missing: string[] = []
   const stop = Date.now() + BUDGET_MS
   const got = await pool(sigs, 5, async (s) => {
-    const raw = Date.now() > stop ? null : await rpc('getTransaction', [s, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1 }], 3).catch(() => null)
+    const raw = Date.now() > stop ? null : await rpc('getTransaction', [s, { encoding: 'jsonParsed', commitment: 'confirmed', maxSupportedTransactionVersion: 1 }], 3).catch(() => null)
     const parsed = raw && RpcTransaction.safeParse(raw)
     if (!parsed?.success) {
       missing.push(s)

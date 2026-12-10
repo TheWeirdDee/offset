@@ -18,11 +18,11 @@ export default function Trade() {
     )
   const dp = data.tokens[r.mint]?.decimals ?? 0
   const name = tokenName(data.tokens, r.mint)
-  const fixable = r.lots.some((l) => l.issue === 'UNKNOWN_BASIS_INBOUND' || l.issue === 'MISSING_OPENING_LOTS')
+  const fixable = r.lots.some((l) => l.issue === 'UNKNOWN_BASIS_INBOUND' || l.issue === 'MISSING_OPENING_LOTS' || (l.issue === 'EARLIER_UNRESOLVED' && l.doubts))
   return (
     <>
       <p><Link href={`/w/${address}/trades`}>All sales</Link></p>
-      <h1>{name} for {tokenName(data.tokens, r.received.mint)}</h1>
+      <h1>{r.received ? `${name} for ${tokenName(data.tokens, r.received.mint)}` : `${name} you spent`}</h1>
       <p className="help">{moment(r.time)}</p>
       <div className="two">
       <div className="stack">
@@ -40,9 +40,10 @@ export default function Trade() {
           <h2>Left out of your total</h2>
           <ul>{[...new Set(r.excludedFor.map((x) => REASON[x][1]))].map((x) => <li key={x}>{x}</li>)}</ul>
           {r.unresolvedRaw > 0n && <p>Cost not known for <b>{amount(r.unresolvedRaw, dp)} of {amount(r.raw, dp)} {name}</b> in this sale.</p>}
-          {fixable && <Link className="button" href={`/w/${address}/costs`}>Add what you paid</Link>}
+          {fixable && <Link className="button" href={`/w/${address}/costs`}>Fill in what’s missing</Link>}
         </section>
       )}
+      {r.counted && r.unresolvedRaw > 0n && <p className="help">A tiny part of this sale ({amount(r.unresolvedRaw, dp)} {name}) has no known cost, so it’s treated as free. That can only make the gain look slightly bigger.</p>}
       {r.counted && r.orderUncertain && <p className="notice">This one could change. Some {name} of unknown age was in the wallet, and the oldest is always sold first.</p>}
       </div>
       <div className="stack">

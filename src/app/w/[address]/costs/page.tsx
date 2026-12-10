@@ -1,16 +1,21 @@
 'use client'
 import { Decimal } from 'decimal.js'
-import { useState, type FormEvent } from 'react'
+import Link from 'next/link'
+import { useSearchParams } from 'next/navigation'
+import { Suspense, useState, type FormEvent } from 'react'
 import { fxFor, lagosDate } from '@/engine/fx.ts'
+import type { TxFact } from '@/engine/history.ts'
+import type { Answer } from '@/engine/types.ts'
 import { checkEntry, noonLagos, type Entry } from '@/lib/entered.ts'
-import { AWAITING, day, plural, tokenName, txLink } from '@/lib/words.ts'
+import { amount, AWAITING, day, plural, tokenName, txLink } from '@/lib/words.ts'
 import { Empty, Out } from '@/ui/bits.tsx'
 import { useReady } from '@/ui/workspace.tsx'
 
 type Deposit = { key: string; mint: string; signature: string; time: number; total: Decimal; left: Decimal; affects: number; couldChange: number }
 
-export default function Costs() {
-  const { report, ledger, data, entries, decimals } = useReady()
+function Gaps() {
+  const { report, ledger, data, entries, answers, decimals, address } = useReady()
+  const only = useSearchParams().get('token')
 
   const affects = new Map<string, number>()
   for (const r of report.rows)
@@ -19,7 +24,7 @@ export default function Costs() {
 
   const list = new Map<string, Deposit>()
   for (const item of ledger.reviews) {
-    if (item.reason !== 'UNKNOWN_BASIS_INBOUND' && item.reason !== 'MISSING_OPENING_LOTS') continue
+    if (!item.inbound) continue
     const mint = item.mints[0]!
     const key = `${item.signature}:${mint}`
     const left = new Decimal((item.raw ?? 0n).toString()).div(new Decimal(10).pow(decimals(mint)))
@@ -31,24 +36,106 @@ export default function Costs() {
   for (const e of entries) {
     if (list.has(e.key)) continue
     const [signature, mint] = e.key.split(':') as [string, string]
-    list.set(e.key, { key: e.key, mint, signature, time: data.facts.find((f) => f.signature === signature)?.time ?? 0, total: typed(e.key), left: new Decimal(0), affects: affects.get(e.key) ?? 0, couldChange: 0 })
+    const time = data.facts.find((f) => f.signature === signature)?.time
+    list.set(e.key, { key: e.key, mint, signature, time: time ?? noonLagos(e.date), total: typed(e.key), left: new Decimal(0), affects: affects.get(e.key) ?? 0, couldChange: 0 })
   }
   const all = [...list.values()].sort((a, b) => b.affects - a.affects || b.time - a.time)
-  const matter = all.filter((d) => d.affects > 0 || d.couldChange > 0 || entries.some((e) => e.key === d.key))
-  const rest = all.length - matter.length
+  const holding = (d: Deposit) => (ledger.lots.get(d.mint) ?? []).some((l) => l.id.startsWith(d.key))
+  const matter = all.filter((d) => (only ? d.mint === only : d.affects > 0 || d.couldChange > 0 || entries.some((e) => e.key === d.key)))
+  const held = only ? [] : all.filter((d) => !matter.includes(d) && holding(d))
+  const rest = only ? 0 : all.length - matter.length - held.length
+
+  // Movements that cast doubt on a sale, or on something still held.
+  const doubts = new Map<string, number>()
+  for (const r of report.rows) if (!r.stablecoin && (!only || r.mint === only)) for (const s of new Set(r.lots.flatMap((l) => l.doubts ?? []))) doubts.set(s, (doubts.get(s) ?? 0) + 1)
+  for (const [mint, lots] of ledger.lots) if (only === mint) for (const l of lots) for (const s of l.doubts ?? []) doubts.set(s, doubts.get(s) ?? 0)
+  const moves = data.facts.filter((f) => doubts.has(f.signature) || (f.signature in answers && (!only || mintOf(f) === only))).reverse()
+  const open = moves.filter((f) => !answers[f.signature])
 
   return (
     <>
-      <h1>What you paid</h1>
-      <p className="help">When tokens arrive from an exchange or another wallet, Offset can see them land but not what they cost. Add that here. It stays on this device and is marked “Entered by you” everywhere it’s used.</p>
-      {matter.length === 0 ? (
-        <Empty title="Nothing to add">
-          <p>{rest ? `None of your ${report.year} sales depend on a cost Offset couldn’t find.` : 'Offset isn’t missing the cost of anything.'}</p>
-        </Empty>
-      ) : (
-        matter.map((d) => <DepositCard key={d.key} d={d} />)
+      <h1>Fill the gaps</h1>
+      <p className="help">The blockchain doesn’t record why tokens moved or what you paid elsewhere. Only you know. What you add stays on this device and is marked as yours in your downloads.</p>
+      {only && <p className="actions"><span>Showing only <b>{tokenName(data.tokens, only)}</b>.</span> <Link className="button" href={`/w/${address}/costs`}>Show everything</Link></p>}
+      {moves.length > 0 && (
+        <section>
+          <h2>Where did these go?</h2>
+          <p className="help">Moving tokens between your own wallets, staking them or giving them away isn’t a sale. Paying someone with them is.</p>
+          <Moves list={moves} open={open} sales={doubts} />
+        </section>
       )}
-      {rest > 0 && matter.length > 0 && <p className="help">{plural(rest, 'other deposit')} {rest === 1 ? 'has' : 'have'} no known cost, but none of your {report.year} sales used {rest === 1 ? 'it' : 'them'}.</p>}
+      {matter.length === 0 && moves.length === 0 ? (
+        <Empty title="Nothing to add">
+          <p>{held.length || rest ? `None of your ${report.year} sales are waiting on you.` : 'Offset isn’t missing anything.'}</p>
+        </Empty>
+      ) : matter.length > 0 && (
+        <section>
+          <h2>What did you pay for these?</h2>
+          <p className="help">They arrived from somewhere else, so the cost isn’t on this wallet.</p>
+          <details className="other">
+            <summary>Where do I find what I paid?</summary>
+            <p>If you bought on an exchange, open its app and look for <b>Orders</b>, <b>Trade history</b> or <b>P2P orders</b>. Find the purchase and copy the date, the amount you got and the total you paid. If it came from a person or another wallet, check your bank alerts for that day.</p>
+          </details>
+          {matter.map((d) => <DepositCard key={d.key} d={d} />)}
+        </section>
+      )}
+      {held.length > 0 && (
+        <details className="other">
+          <summary>{plural(held.length, 'deposit')} you still hold</summary>
+          <p className="help">None of your {report.year} sales used {held.length === 1 ? 'it' : 'these'}. Add a cost only if you want to preview selling.</p>
+          <div className="stack">{held.slice(0, 40).map((d) => <DepositCard key={d.key} d={d} />)}</div>
+        </details>
+      )}
+      {rest > 0 && <p className="help">{plural(rest, 'other deposit')} {rest === 1 ? 'has' : 'have'} no known cost, but {rest === 1 ? 'it’s' : 'they’re'} not behind any of your {report.year} sales.</p>}
+    </>
+  )
+}
+
+export default function Costs() {
+  return (
+    <Suspense>
+      <Gaps />
+    </Suspense>
+  )
+}
+
+const mintOf = (f: TxFact) => (f.what.kind === 'transfer_out' ? f.what.asset.mint : undefined)
+const CHOICES: [Answer, string][] = [['own', 'My own wallet or exchange'], ['gift', 'A gift'], ['payment', 'I paid someone']]
+
+function Moves({ list, open, sales }: { list: TxFact[]; open: TxFact[]; sales: Map<string, number> }) {
+  const { data, answers, saveAnswers, decimals, report } = useReady()
+  const [limit, setLimit] = useState(8)
+  const say = (f: TxFact, a: Answer) => {
+    const { [f.signature]: had, ...others } = answers
+    saveAnswers(had === a ? others : { ...answers, [f.signature]: a })
+  }
+  const bulk = open.length > 1
+  return (
+    <>
+      {bulk && (
+        <p className="actions">
+          <button onClick={() => saveAnswers({ ...answers, ...Object.fromEntries(open.map((f) => [f.signature, 'own' as const])) })}>All {open.length} were my own wallet, exchange or staking</button>
+          <span className="help">You can change any of them after.</span>
+        </p>
+      )}
+      <ul className="lots moves">
+        {list.slice(0, limit).map((f) => {
+          const out = f.what.kind === 'transfer_out' ? [f.what.asset] : f.what.kind === 'review' ? f.what.deltas.filter((d) => d.delta < 0n).map((d) => ({ mint: d.mint, raw: -d.delta })) : []
+          const label = out.map((x) => `${amount(x.raw, decimals(x.mint))} ${tokenName(data.tokens, x.mint)}`).join(' and ')
+          const n = sales.get(f.signature) ?? 0
+          const choices: [Answer, string][] = f.what.kind === 'review' ? [['own', 'Staking, lending or my own']] : CHOICES
+          return (
+            <li key={f.signature}>
+              <span><b>{label}</b><small>Left {day(f.time)}. <Out href={txLink(f.signature)}>See it on Solscan</Out>{n > 0 && ` Holding up ${plural(n, 'sale')} in ${report.year}.`}</small></span>
+              <div className="filter" role="group" aria-label={`Why ${label} left on ${day(f.time)}`}>
+                {choices.map(([a, text]) => <button key={a} aria-pressed={answers[f.signature] === a} onClick={() => say(f, a)}>{text}</button>)}
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      {list.length > limit && <button onClick={() => setLimit(limit + 30)}>Show more ({list.length - limit} left)</button>}
+      <p className="help">Not sure? Leave it, and the sales it affects stay out of your total. If you sold on an exchange after moving tokens there, Offset can’t see that sale, so tell your accountant.</p>
     </>
   )
 }
@@ -116,7 +203,7 @@ function EntryForm({ d, name, initial, onDone }: { d: Deposit; name: string; ini
   const bad = (k: string) => (error?.field === k ? { 'aria-invalid': true, 'aria-describedby': 'e-error' } : {})
   return (
     <form className="entry" onSubmit={submit} noValidate>
-      <label htmlFor="e-date">When you bought it<small>The day you bought it, even if you moved it here later.</small></label>
+      <label htmlFor="e-date">When you bought it<small>The day you bought it, even if you moved it here later. No record? Leave this deposit as it is.</small></label>
       <input id="e-date" type="date" value={f.date} max={lagosDate(d.time)} onChange={put('date')} autoFocus {...bad('date')} />
       <label htmlFor="e-amount">How much {name} you bought<small>If you bought in several goes, add each one separately.</small></label>
       <input id="e-amount" inputMode="decimal" value={f.amount} onChange={put('amount')} {...bad('amount')} />

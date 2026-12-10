@@ -1,7 +1,9 @@
 'use client'
 import { isAddress } from '@solana/kit'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
+import { connect, useWallets } from '@/lib/wallet.ts'
 
 /** Returns a message, and whether to wipe the box because it may hold a secret. */
 function problem(a: string): { message: string; wipe?: boolean } | null {
@@ -18,6 +20,7 @@ export function AddressForm() {
   const [value, setValue] = useState('')
   const [error, setError] = useState('')
   const router = useRouter()
+  const wallets = useWallets()
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const a = value.trim()
@@ -26,7 +29,18 @@ export function AddressForm() {
     setError(bad.message)
     if (bad.wipe) setValue('')
   }
+  /** Only asks which address to read. Nothing is signed. */
+  const use = async (w: (typeof wallets)[number]) => {
+    try {
+      const a = (await connect(w)).find((x) => isAddress(x.address))
+      if (a) router.push(`/w/${a.address}`)
+      else setError('That wallet has no Solana account in it.')
+    } catch {
+      setError('Your wallet didn’t connect. You can paste your address instead.')
+    }
+  }
   return (
+    <div className="start">
     <form className="address" onSubmit={submit} noValidate>
       <label className="sr" htmlFor="address">Your Solana wallet address</label>
       <div className="row">
@@ -37,5 +51,19 @@ export function AddressForm() {
         {error || 'Read-only. No sign-up, and no wallet connection needed.'}
       </p>
     </form>
+      <p className="actions">
+        <Link className="button" href="/w/example">See an example first</Link>
+        {wallets.slice(0, 3).map((w) => <button key={w.name} type="button" onClick={() => use(w)}><img src={w.icon} alt="" width={20} height={20} />Use {w.name}</button>)}
+      </p>
+      <details>
+        <summary>Where do I find my wallet address?</summary>
+        <ol>
+          <li>Open your wallet app, such as Phantom or Solflare.</li>
+          <li>Tap <b>Receive</b>, then choose <b>Solana</b>.</li>
+          <li>Tap <b>Copy</b>, come back here and paste it.</li>
+        </ol>
+        <p>An address is safe to share. Your secret phrase and private key aren’t, and Offset never asks for them.</p>
+      </details>
+    </div>
   )
 }

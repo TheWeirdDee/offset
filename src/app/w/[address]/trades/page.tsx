@@ -36,7 +36,7 @@ function List() {
               <li key={r.id}>
                 <Link href={`/w/${address}/trades/${r.signature}`}>
                   <span className="what">
-                    <span><b>{tokenName(data.tokens, r.mint)}</b> for {tokenName(data.tokens, r.received.mint)}</span>
+                    <span><b>{tokenName(data.tokens, r.mint)}</b> {r.received ? `for ${tokenName(data.tokens, r.received.mint)}` : 'spent'}</span>
                     <small>{day(r.time)} · {amount(r.raw, data.tokens[r.mint]?.decimals ?? 0)} sold</small>
                     {(typed || (r.counted && r.orderUncertain)) && <small>{typed && <em>Entered by you</em>} {r.counted && r.orderUncertain && <em>Could change</em>}</small>}
                   </span>

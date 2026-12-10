@@ -10,7 +10,7 @@ export const REASON: Record<Reason, [string, string]> = {
   UNKNOWN_BASIS_INBOUND: ['Cost not known', 'Some of what you sold arrived by transfer, so this wallet doesn’t show what you paid for it.'],
   MISSING_OPENING_LOTS: ['Cost not known', 'You sold some that was already here before the earliest transaction Offset could find.'],
   HISTORY_GAP: ['History missing', 'The balance on Solana changed in a way none of the transactions Offset found explain.'],
-  EARLIER_UNRESOLVED: ['Earlier activity unclear', 'An earlier transfer or unsupported transaction may have used up some of what you sold here.'],
+  EARLIER_UNRESOLVED: ['Earlier activity unclear', 'Tokens left this wallet before this sale, and Offset doesn’t know why. Say what happened on the Gaps page.'],
   ENTERED_FX: ['Your naira cost needs a rate', 'You entered a naira cost for a date with no official exchange rate. Enter what you paid in dollars instead.'],
   NO_PRICE: ['No price found', 'CoinGecko has no price close enough to the moment of this trade.'],
   FX_NOT_PUBLISHED: [AWAITING, 'The Central Bank published no dollar rate for this date, usually because it was a weekend or holiday.'],
@@ -42,7 +42,10 @@ const part = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-GB',
 export const day = (t: number) => part({ day: 'numeric', month: 'short', year: 'numeric' }).format(t * 1000)
 export const moment = (t: number) => `${part({ day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(t * 1000)} Lagos time`
 export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : many}`
-export const txLink = (s: string) => `https://solscan.io/tx/${s}`
+/** The example's trades are made up, so they have no transaction to open. */
+export const txLink = (s: string) => (s.startsWith('example') ? '' : `https://solscan.io/tx/${s}`)
+export const EXAMPLE = 'example'
+export const walletName = (a: string) => (a === EXAMPLE ? 'Example' : short(a))
 
 /** Days left in the reporting year, counted in Lagos. */
 export function daysLeft(now: number): number | null {

@@ -23,7 +23,7 @@ export function parseCbn(json: unknown): FxTable {
     const [month, day, year] = r.ratedate.split('-')
     const m = MONTHS.indexOf(month ?? '') + 1
     if (!m || !day || !year) throw new Error(`Unreadable CBN date: ${r.ratedate}`)
-    const rate = new Decimal(r.weightedAvgRate)
+    const rate = new Decimal(r.weightedAvgRate.replace(/,/g, ''))
     if (!rate.isFinite() || rate.lte(0)) continue
     const key = `${year}-${String(m).padStart(2, '0')}-${day.padStart(2, '0')}`
     const had = table.get(key)

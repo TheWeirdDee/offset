@@ -1,6 +1,6 @@
 'use client'
 import { Decimal } from 'decimal.js'
-import { del, set } from 'idb-keyval'
+import { update } from 'idb-keyval'
 import { useEffect, useRef, useState } from 'react'
 import type { Wallet } from '@wallet-standard/base'
 import { api, ApiError } from '@/lib/api.ts'
@@ -11,6 +11,10 @@ import { Dollars, Out } from './bits.tsx'
 
 export type PendingSale = { signature: string; mint: string; symbol: string; lastBlock: number }
 export const pendingKey = (address: string) => `offset:pending:${address}`
+/** Older versions kept one sale instead of a list. */
+export const pendingList = (v: PendingSale[] | PendingSale | undefined): PendingSale[] => (!v ? [] : Array.isArray(v) ? v : [v])
+const remember = (address: string, s: PendingSale) => update<PendingSale[]>(pendingKey(address), (v) => [...pendingList(v).filter((x) => x.signature !== s.signature), s]).catch(() => {})
+const unremember = (address: string, s: PendingSale) => update<PendingSale[]>(pendingKey(address), (v) => pendingList(v).filter((x) => x.signature !== s.signature)).catch(() => {})
 
 const FRESH_MS = 40_000
 type Ready = Extract<Built, { state: 'ready' }>
@@ -23,7 +27,7 @@ type Step =
 
 /** Connect, review the exact transaction, sign it, send it. Offset never holds a key or a token. */
 export function SaleDialog(p: {
-  address: string; mint: string; symbol: string; raw: string; decimals: number; cost: Decimal; quoted: Quote & { ok: true }
+  address: string; mint: string; symbol: string; raw: string; whole: boolean; decimals: number; cost: Decimal; quoted: Quote & { ok: true }
   onClose: () => void; onSent: (s: PendingSale) => void
 }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -91,8 +95,16 @@ export function SaleDialog(p: {
     }
     const sale: PendingSale = { signature: signed.signature, mint: p.mint, symbol: p.symbol, lastBlock: built.lastBlock }
     // Remembered before sending: if the answer is lost, the sale is looked up rather than repeated.
-    await set(pendingKey(p.address), sale).catch(() => {})
-    await api('/api/swap/send', { tx: signed.tx }).catch(() => {})
+    await remember(p.address, sale)
+    try {
+      await api('/api/swap/send', { tx: signed.tx })
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'REFUSED') {
+        await unremember(p.address, sale)
+        return setStep({ at: 'stop', again: true, message: e.message })
+      }
+      // Any other error may have come after it was sent, so it is watched rather than written off.
+    }
     p.onSent(sale)
   }
 
@@ -132,7 +144,7 @@ export function SaleDialog(p: {
               <div><dt>Offset and Jupiter fees</dt><dd>None</dd></div>
               <div className="total"><dt>Change to your result</dt><dd><Dollars value={about.sub(p.cost)} /></dd></div>
             </dl>
-            <p className="help">Goes to your own wallet, {short(p.address)}, through {quote.venues.join(', ')}. The exchanges’ own charges are already in the price. If you don’t have a USDC account yet, Solana also holds about 0.002 SOL as a deposit. Your emptied {p.symbol} account stays open.</p>
+            <p className="help">Goes to your own wallet, {short(p.address)}, through {quote.venues.join(', ')}. The exchanges’ own charges are already in the price. If you don’t have a USDC account yet, Solana also holds about 0.002 SOL as a deposit.{p.whole && ` Your emptied ${p.symbol} account stays open.`} Offset test-ran this sale and checked that only {p.symbol} leaves your wallet.</p>
             <p className="help">Offset won’t buy anything back. Nigeria has rules against transactions made only to avoid tax, so ask an adviser before rebuying the same token.</p>
             {left > 0 ? <p className="actions"><button className="primary" onClick={() => confirm(step.built)}>Approve in wallet</button><span className="help">Price held for {left}s</span></p> : <p className="actions"><button className="primary" onClick={build}>Price expired. Check again</button></p>}
           </>
@@ -150,7 +162,7 @@ export function SaleDialog(p: {
 }
 
 /** Watches a sent sale until the chain gives a definite answer. Selling again is blocked meanwhile. */
-export function Pending({ sale, onDone }: { sale: PendingSale; onDone: () => void }) {
+export function Pending({ sale, address, onDone }: { sale: PendingSale; address: string; onDone: () => void }) {
   const [state, setState] = useState<'pending' | 'confirmed' | 'failed' | 'expired'>('pending')
   useEffect(() => {
     if (state !== 'pending') return
@@ -166,13 +178,12 @@ export function Pending({ sale, onDone }: { sale: PendingSale; onDone: () => voi
       clearInterval(t)
     }
   }, [state, sale])
-  const address = location.pathname.split('/')[2]!
   const clear = async () => {
-    await del(pendingKey(address)).catch(() => {})
+    await unremember(address, sale)
     onDone()
   }
   const text = {
-    pending: `Your ${sale.symbol} sale was sent. Waiting for Solana to confirm it. Don’t sell it again.`,
+    pending: `Waiting for Solana to confirm your ${sale.symbol} sale. Don’t sell it again yet.`,
     confirmed: `Your ${sale.symbol} sale went through.`,
     failed: `Your ${sale.symbol} sale failed on Solana. You kept your ${sale.symbol} and paid only the network fee.`,
     expired: `Your ${sale.symbol} sale never reached Solana. Nothing was sold.`,

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import type { ReactNode } from 'react'
 import type { Progress } from '@/lib/import.ts'
-import { short } from '@/lib/words.ts'
+import { walletName } from '@/lib/words.ts'
 import { useWorkspace } from './workspace.tsx'
 
 const STEPS: [Progress['step'], string][] = [
@@ -36,7 +36,7 @@ function Importing({ progress }: { progress: Progress }) {
   )
 }
 
-const TABS: [string, string][] = [['', 'Result'], ['/trades', 'Sales'], ['/costs', 'Costs'], ['/sell', 'Sell'], ['/export', 'Export']]
+const TABS: [string, string][] = [['', 'Result'], ['/trades', 'Sales'], ['/costs', 'Gaps'], ['/sell', 'Sell'], ['/export', 'Export']]
 
 export function Shell({ children }: { children: ReactNode }) {
   const w = useWorkspace()
@@ -45,7 +45,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="walletbar">
-        <span className="dot" title={w.address}>Wallet <b>{short(w.address)}</b></span>
+        <span className="dot" title={w.address}>Wallet <b>{walletName(w.address)}</b></span>
         {w.state === 'ready' && (
           <nav aria-label="This wallet">
             {TABS.map(([p, label]) => (
@@ -55,6 +55,7 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
       </div>
       <main id="main" className="work">
+        {w.example && <p className="example"><span><b>This is an example.</b> The trades are made up. The prices are CoinGecko’s and the exchange rates are the Central Bank’s.</span> <Link className="button" href="/#address">Use my own wallet</Link></p>}
         {w.state === 'checking' && <p className="help" role="status">Opening…</p>}
         {w.state === 'importing' && <Importing progress={w.progress} />}
         {w.state === 'error' && (

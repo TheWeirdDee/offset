@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { lagosDate } from '@/engine/fx.ts'
 import { daysLeft, day, moment, plural, REPORT_YEAR } from '@/lib/words.ts'
-import { Credit, Empty, Naira } from '@/ui/bits.tsx'
+import { Credit, Dollars, Empty, Naira } from '@/ui/bits.tsx'
 import { useReady } from '@/ui/workspace.tsx'
 
 export default function Result() {
@@ -14,14 +14,14 @@ export default function Result() {
   useEffect(() => setLeft(daysLeft(Date.now() / 1000)), [])
   const { report, data, address } = w
   const c = report.coverage
-  const needCost = report.rows.filter((r) => !r.stablecoin && r.lots.some((l) => l.issue === 'UNKNOWN_BASIS_INBOUND' || l.issue === 'MISSING_OPENING_LOTS')).length
+  const gaps = report.rows.filter((r) => !r.stablecoin && r.issues.some((x) => x === 'UNKNOWN_BASIS_INBOUND' || x === 'EARLIER_UNRESOLVED' || x === 'ENTERED_FX') || (!r.stablecoin && !r.counted && r.lots.some((l) => l.issue === 'MISSING_OPENING_LOTS'))).length
   const odd = w.ledger.reviews.filter((r) => (r.reason === 'TRANSFER_OUT' || r.reason === 'UNSUPPORTED_ACTIVITY') && lagosDate(r.time).startsWith(`${REPORT_YEAR}-`)).length
   const empty = data.facts.length === 0
   return (
     <>
       <h1>Your {REPORT_YEAR} on Solana</h1>
       {!w.fxOk && <p className="notice" role="alert">The Central Bank’s rates aren’t available right now, so naira results can’t be worked out. Dollar results are still right.</p>}
-      {data.coingecko !== 'ok' && <p className="notice" role="alert">{data.coingecko}. Some trades couldn’t be priced, so they’re left out below.</p>}
+      {data.coingecko !== 'ok' && <p className="notice" role="alert">{data.coingecko.replace(/\.$/, '')}. Some trades couldn’t be priced, so they’re left out below.</p>}
       {data.unread > 0 && (
         <div className="notice" role="alert">
           <p><b>{plural(data.unread, 'transaction')} couldn’t be read.</b> Sales could be missing here, so don’t rely on this yet.</p>
@@ -49,8 +49,20 @@ export default function Result() {
                 <div><dt>Losses</dt><dd><Naira value={report.ngn.losses} dp={0} /></dd></div>
                 <div className="total"><dt>Net result</dt><dd><Naira value={report.ngn.net} dp={0} /></dd></div>
               </dl>
+            ) : report.dollars.sales > 0 ? (
+              <>
+                <p>In dollars so far, waiting for an official naira rate:</p>
+                <dl className="sum">
+                  <div><dt>Gains</dt><dd><Dollars value={report.dollars.gains} /></dd></div>
+                  <div><dt>Losses</dt><dd><Dollars value={report.dollars.losses} /></dd></div>
+                  <div className="total"><dt>Net in dollars</dt><dd><Dollars value={report.dollars.net} /></dd></div>
+                </dl>
+              </>
             ) : (
-              <p className="lead">None of your sales can be worked out in naira yet.</p>
+              <>
+                <p className="lead">{c.disposals === 1 ? 'Your sale needs' : `Your ${c.disposals} sales need`} a little more information.</p>
+                {gaps > 0 && <p className="actions"><Link className="button primary" href={`/w/${address}/costs`}>Answer a few questions</Link></p>}
+              </>
             )}
             <div className="cover">
               <div className="bar" role="img" aria-label={`${c.counted} of ${c.disposals} sales counted`}><i style={{ width: `${(c.counted / c.disposals) * 100}%` }} /></div>
@@ -68,7 +80,7 @@ export default function Result() {
         <section className="next">
           <h2>What you can do</h2>
           <ul>
-            {needCost > 0 && <li><Link href={`/w/${address}/costs`}><b>Add what you paid</b><span>{plural(needCost, 'sale')} can’t be counted until you do.</span></Link></li>}
+            {(gaps > 0 || c.orderUncertain > 0) && <li><Link href={`/w/${address}/costs`}><b>Fill the gaps</b><span>{gaps > 0 ? `${plural(gaps, 'sale')} ${gaps === 1 ? 'needs' : 'need'} something only you know.` : `${plural(c.orderUncertain, 'sale')} could still change.`}</span></Link></li>}
             <li><Link href={`/w/${address}/sell`}><b>See what a sale could change</b><span>{left ? `${plural(left, 'day')} left in ${REPORT_YEAR}. ` : ''}Preview selling something you hold.</span></Link></li>
             <li><Link href={`/w/${address}/export`}><b>Export for your accountant</b><span>A PDF and a spreadsheet, with every source.</span></Link></li>
           </ul>
@@ -83,8 +95,8 @@ export default function Result() {
           {data.drops > 0 && ` ${plural(data.drops, 'deposit')} of tokens you never sold ${data.drops === 1 ? 'was' : 'were'} skipped.`}
         </p>
         <p className="actions">
-          <button onClick={w.refresh} disabled={!!w.refreshing}>{w.refreshing ? 'Updating…' : 'Update'}</button>
-          <button onClick={async () => { await w.forget(); router.push('/') }}>Remove from this device</button>
+          {!w.example && <button onClick={w.refresh} disabled={!!w.refreshing}>{w.refreshing ? 'Updating…' : 'Update'}</button>}
+          {!w.example && <button onClick={async () => { await w.forget(); router.push('/') }}>Remove from this device</button>}
         </p>
         {w.refreshError && <p className="error" role="alert">{w.refreshError}</p>}
       </section>

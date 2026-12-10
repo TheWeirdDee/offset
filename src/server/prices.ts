@@ -40,4 +40,10 @@ async function one(ask: PriceAsk): Promise<WireValuation> {
   return { ok: false, reason: 'NO_PRICE', detail: 'CoinGecko has no price close enough to this trade.' }
 }
 
-export const price = (asks: PriceAsk[]) => pool(asks, 5, one)
+/** One token CoinGecko can't answer for must not cost the others their price. Losing access altogether still stops. */
+export const price = (asks: PriceAsk[]) =>
+  pool(asks, 5, (a) =>
+    one(a).catch((e): WireValuation => {
+      if (!(e instanceof Upstream) || e.code === 'NO_KEY' || e.code === 'PLAN') throw e
+      return { ok: false, reason: 'NO_PRICE', detail: e.code === 'BAD' ? 'CoinGecko has no price for this token.' : 'CoinGecko was busy. Update this wallet to try again.' }
+    }))

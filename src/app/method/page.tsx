@@ -47,10 +47,16 @@ export default function Method() {
       <h2>What you type in</h2>
       <p>If you add what you paid for a deposit, it’s dated when you bought it and marked “Entered by you” in the app and both downloads. If it covers only part of a deposit, the rest stays unknown.</p>
 
+      <h2>When tokens leave your wallet</h2>
+      <p>Offset can’t tell why, so it asks. Moving them to your own wallet isn’t a sale. <G s="7.2.2" /> Neither is staking. <G s="7.2.3" /> A gift isn’t taxed on the giver, <G s="7.1, item 15" /> but paying someone counts as a sale. <G s="7.1, item 5" /> Until you answer, the sales it could affect stay out of your total.</p>
+
+      <h2>Very small unknowns</h2>
+      <p>If no more than 1 part in 10,000 of a sale has no known cost, such as a few cents of spam, that part is treated as costing nothing and the sale still counts. It can only make a gain look slightly bigger, and the sale says so.</p>
+
       <h2>What’s left out</h2>
       <ul>
         <li>Lending, staking, liquidity pools, bridges and anything else that isn’t a plain swap or transfer.</li>
-        <li>Sales of tokens whose cost isn’t known, or that an unclear earlier transaction might have touched.</li>
+        <li>Sales of tokens whose cost isn’t known, or that tokens you haven’t explained yet might have touched.</li>
         <li>Trades on exchanges and in other wallets.</li>
         <li>Income, airdrops, stamp duty, tax already withheld, and the tax you’ll owe.</li>
       </ul>

@@ -1,5 +1,5 @@
 import { classify, DUST_LAMPORTS, type Classified, type RpcTransaction } from './classify.ts'
-import { SOL, type EnteredLot, type LedgerEvent, type Valuation } from './types.ts'
+import { SOL, type Answer, type EnteredLot, type LedgerEvent, type Valuation } from './types.ts'
 
 export type Swap = { signature: string; time: number; slot: number; out: { mint: string; raw: bigint }; in: { mint: string; raw: bigint } }
 
@@ -48,7 +48,7 @@ export function gapAccounts(facts: TxFact[]): Set<string> {
  * Facts, oldest first, to ledger events. Each transaction carries the balance before and after it, so
  * a balance that jumped between two of them proves something is missing from the history.
  */
-export function toEvents(facts: TxFact[], valuate: (s: Swap) => Valuation, entered: Record<string, EnteredLot[]> = {}): LedgerEvent[] {
+export function toEvents(facts: TxFact[], valuate: (s: Swap) => Valuation, entered: Record<string, EnteredLot[]> = {}, answers: Record<string, Answer> = {}): LedgerEvent[] {
   const events: LedgerEvent[] = []
   const last = new Map<string, bigint>()
   const seen = new Set<string>()
@@ -58,6 +58,7 @@ export function toEvents(facts: TxFact[], valuate: (s: Swap) => Valuation, enter
     seen.add(f.signature)
     const base = { signature: f.signature, slot: f.slot, order, time: f.time }
     const mine = (mint: string) => entered[`${f.signature}:${mint}`]
+    const answer = answers[f.signature]
 
     const gaps = new Map<string, { delta: bigint; opening: boolean }>()
     for (const a of f.accounts) {
@@ -83,13 +84,13 @@ export function toEvents(facts: TxFact[], valuate: (s: Swap) => Valuation, enter
         if (c.fee > 0n) events.push({ ...base, kind: 'fee', asset: { mint: SOL, raw: c.fee } })
         break
       case 'transfer_out':
-        events.push({ ...base, kind: 'transfer_out', asset: c.asset, solCost: c.fee })
+        events.push({ ...base, kind: 'transfer_out', asset: c.asset, solCost: c.fee, answer, valuation: answer === 'payment' ? valuate({ signature: f.signature, time: f.time, slot: f.slot, out: c.asset, in: c.asset }) : undefined })
         break
       case 'fee':
         events.push({ ...base, kind: 'fee', asset: { mint: SOL, raw: c.lamports } })
         break
       case 'review':
-        events.push({ ...base, kind: 'review', deltas: c.deltas, detail: c.detail, solCost: c.solCost })
+        events.push({ ...base, kind: 'review', deltas: c.deltas, detail: c.detail, solCost: c.solCost, answer, entered: Object.fromEntries(c.deltas.flatMap((d) => (mine(d.mint) ? [[d.mint, mine(d.mint)!]] : []))) })
         break
     }
   })

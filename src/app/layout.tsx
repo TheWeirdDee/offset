@@ -28,7 +28,7 @@ export default function Root({ children }: { children: ReactNode }) {
         <header className="top">
           <div>
             <Link href="/" className="brand"><Mark />Offset</Link>
-            <Nav example={!!process.env.EXAMPLE_WALLET?.trim()} />
+            <Nav />
           </div>
         </header>
         {children}

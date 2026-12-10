@@ -29,7 +29,8 @@ async function rates() {
 const FAQ: [string, string][] = [
   ['Is this my tax bill?', 'No. It’s what you gained or lost on the sales Offset can support, in one wallet. Your tax also depends on your other wallets, your income and things only you and your accountant know.'],
   ['Why are some sales left out?', 'Because a number would be a guess. Usually the tokens arrived from an exchange, so the cost isn’t on the blockchain, or the Central Bank published no dollar rate that day. Each one says why.'],
-  ['Can I add what I paid on an exchange?', 'Yes. Open Costs and add the date, amount and total you paid. It’s marked “Entered by you” wherever it’s used, including in your downloads.'],
+  ['Can I add what I paid on an exchange?', 'Yes. Open Gaps and add the date, amount and total you paid. It’s marked “Entered by you” wherever it’s used, including in your downloads.'],
+  ['What if I sent tokens to another wallet?', 'Offset asks whether it was your own wallet or exchange, a gift, or a payment. The first two aren’t sales. A payment is.'],
   ['Do I need to connect my wallet?', 'Only if you choose to sell something. Then your own wallet asks you to approve it. Offset never holds your tokens or keys.'],
   ['Who can see what I enter?', 'Costs you enter stay in this browser. Your public wallet address goes to Solana and CoinGecko to look up trades, and to Jupiter if you preview a sale.'],
   ['Does it cost anything?', 'No. If you sell, Solana charges its usual small network fee.'],
@@ -143,7 +144,7 @@ export default async function Home() {
             <h2>From a wallet address to a worksheet</h2>
             <ol className="flow">
               <li><h3>Paste a wallet address</h3><p>Offset reads its trades and works out each result. It only looks.</p></li>
-              <li><h3>Check your results</h3><p>See what counted, add any missing costs, and preview a sale if you want to.</p></li>
+              <li><h3>Check your results</h3><p>See what counted, fill any gaps, and preview a sale if you want to.</p></li>
               <li><h3>Download your worksheet</h3><p>A PDF and a spreadsheet your accountant can check line by line.</p></li>
             </ol>
           </div>

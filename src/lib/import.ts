@@ -150,7 +150,9 @@ export async function runImport(address: string, src: Source, now: number, onPro
   const spent = new Set<string>()
   for (const f of facts.values()) for (const a of f.accounts) if (a.post < a.pre) spent.add(a.mint)
   const wanted = [...extra].filter(([, mint]) => spent.has(mint)).map(([s]) => s)
-  if (wanted.length) await read(wanted.slice(0, 600), 'read')
+  const toRead = wanted.filter((s) => !facts.has(s))
+  if (toRead.length) await read(toRead.slice(0, 600), 'read')
+  for (const s of toRead.slice(600)) unread.add(s) // the next update carries on from here
   const sorted = () => [...facts.values()].sort((a, b) => a.slot - b.slot || (order.get(a.signature) ?? 1) - (order.get(b.signature) ?? 1))
 
   // 4. A balance that jumped means a missed transaction. Ask that token account directly.
@@ -158,9 +160,11 @@ export async function runImport(address: string, src: Source, now: number, onPro
   const found = new Set<string>()
   for (const [i, account] of gaps.entries()) {
     onProgress({ step: 'repair', done: i, total: gaps.length })
-    for (const s of await src.signatures(account)) if (!facts.has(s.signature) && !unread.has(s.signature)) found.add(s.signature)
+    // One account that won't answer isn't worth losing the whole reading for. Its gap stays flagged.
+    for (const s of await src.signatures(account).catch(() => [])) if (!facts.has(s.signature) && !unread.has(s.signature)) found.add(s.signature)
   }
   if (found.size) await read([...found].slice(0, 400), 'repair')
+  for (const s of [...found].slice(400)) unread.add(s)
 
   // 5. Price each swap.
   const all = sorted()
@@ -189,6 +193,7 @@ export async function runImport(address: string, src: Source, now: number, onPro
     if (t) valuations[f.signature] = { ok: true, usd: t.usd.toString(), source: 'CoinGecko trade record', observedAt: t.at, granularity: 'this trade', ref: t.pool }
     else asks.push({ signature: f.signature, time: f.time, legs: [out, inn] })
   }
+  let failed = 0
   for (let i = 0; i < asks.length; i += 25) {
     onProgress({ step: 'price', done: i, total: asks.length })
     const part = asks.slice(i, i + 25)
@@ -197,7 +202,7 @@ export async function runImport(address: string, src: Source, now: number, onPro
       got.forEach((v, j) => (valuations[part[j]!.signature] = v))
     } catch (e) {
       coingecko = message(e)
-      break // the rest stay unpriced, and say so
+      if (++failed >= 3) break // the rest stay unpriced, and say so
     }
   }
   onProgress({ step: 'done', done: 1, total: 1 })
