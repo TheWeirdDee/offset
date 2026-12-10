@@ -36,6 +36,7 @@ export function Workspace({ address, children }: { address: string; children: Re
   const [error, setError] = useState<string | null>(null)
   const running = useRef(false)
   const key = `offset:import:${address}`
+  const partKey = `offset:part2:${address}`
   const entryKey = `offset:costs:${address}`
 
   const load = useCallback(
@@ -45,10 +46,18 @@ export function Workspace({ address, children }: { address: string; children: Re
       setError(null)
       setProgress({ step: 'find', done: 0, total: 0 })
       try {
-        const got = await runImport(address, source, now(), setProgress, prior)
+        // Reading can take minutes, so a closed tab picks up where it stopped.
+        const kept = prior ?? (await get<Pick<Imported, 'facts' | 'valuations'>>(partKey).catch(() => undefined))
+        let saved = 0
+        const got = await runImport(address, source, now(), setProgress, kept, (facts) => {
+          if (facts.length < saved + 100) return
+          saved = facts.length
+          set(partKey, { facts, valuations: {} }).catch(() => {})
+        })
         const names = Object.entries(got.tokens).filter(([, t]) => !t.symbol).map(([m]) => m).slice(0, 270)
         for (let i = 0; i < names.length; i += 90) Object.assign(got.tokens, await api<Tokens>('/api/tokens', names.slice(i, i + 90)).catch(() => ({})))
         await set(key, got).catch(() => {}) // private windows can't store it, and don't need to
+        del(partKey).catch(() => {})
         setData(got)
       } catch (e) {
         setError(say(e))
@@ -57,7 +66,7 @@ export function Workspace({ address, children }: { address: string; children: Re
         setProgress(null)
       }
     },
-    [address, key],
+    [address, key, partKey],
   )
 
   useEffect(() => {
@@ -84,8 +93,8 @@ export function Workspace({ address, children }: { address: string; children: Re
     [entryKey],
   )
   const forget = useCallback(async () => {
-    await Promise.all([del(key), del(entryKey)]).catch(() => {})
-  }, [key, entryKey])
+    await Promise.all([del(key), del(partKey), del(entryKey)]).catch(() => {})
+  }, [key, partKey, entryKey])
   const decimals = useCallback((mint: string) => data?.tokens[mint]?.decimals ?? 0, [data])
 
   const computed = useMemo(() => {

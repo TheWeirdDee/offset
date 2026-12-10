@@ -31,7 +31,7 @@ function Importing({ progress }: { progress: Progress }) {
       </ol>
       <p className="sr" role="status">{STEPS[at]?.[1]}</p>
       {progress.total > 0 && <progress value={progress.done} max={progress.total} aria-label={STEPS[at]?.[1]} />}
-      <p className="help">A busy wallet can take several minutes. Keep this page open.</p>
+      <p className="help">A busy wallet can take several minutes. If you leave, Offset carries on from here next time.</p>
     </section>
   )
 }
@@ -45,7 +45,7 @@ export function Shell({ children }: { children: ReactNode }) {
   return (
     <>
       <div className="walletbar">
-        <span title={w.address}>Wallet <b>{short(w.address)}</b></span>
+        <span className="dot" title={w.address}>Wallet <b>{short(w.address)}</b></span>
         {w.state === 'ready' && (
           <nav aria-label="This wallet">
             {TABS.map(([p, label]) => (

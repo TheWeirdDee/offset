@@ -8,7 +8,7 @@ import { KNOWN, STABLECOINS, type Tokens } from './tokens.ts'
 
 /** Where data comes from: the app's own API in the browser, direct calls in scripts. */
 export type Source = {
-  signatures(address: string, before?: string): Promise<Sig[]>
+  signatures(address: string, before?: string, /** refuse programs and tokens */ check?: boolean): Promise<Sig[]>
   walletPage(kind: 'transfers' | 'trades', address: string, from: number, to: number, cursor?: string): Promise<CgPage>
   facts(address: string, signatures: string[]): Promise<{ facts: TxFact[]; missing: string[] }>
   prices(asks: PriceAsk[]): Promise<WireValuation[]>
@@ -63,7 +63,7 @@ export function tradeValue(trades: CgTrade[], out: { mint: string; amount: Decim
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'CoinGecko is not available')
 
-export async function runImport(address: string, src: Source, now: number, onProgress: (p: Progress) => void, prior?: Imported): Promise<Imported> {
+export async function runImport(address: string, src: Source, now: number, onProgress: (p: Progress) => void, prior?: Pick<Imported, 'facts' | 'valuations'>, onRead?: (facts: TxFact[]) => void): Promise<Imported> {
   const order = new Map<string, number>() // rank among same-slot transactions
   const tokens: Tokens = { ...KNOWN }
   let truncated = false
@@ -72,7 +72,7 @@ export async function runImport(address: string, src: Source, now: number, onPro
   const sigs: Sig[] = []
   for (let before: string | undefined; ; before = sigs.at(-1)!.signature) {
     onProgress({ step: 'find', done: sigs.length, total: 0 })
-    const page = await src.signatures(address, before)
+    const page = await src.signatures(address, before, !before)
     sigs.push(...page)
     if (page.length < 1000) break
     if (sigs.length >= MAX_TX) {
@@ -134,6 +134,7 @@ export async function runImport(address: string, src: Source, now: number, onPro
           } catch (e) {
             failure = e
           }
+          onRead?.([...facts.values()])
           onProgress({ step, done: total - list.filter((s) => !facts.has(s)).length, total })
         }
       }

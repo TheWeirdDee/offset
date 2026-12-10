@@ -40,9 +40,9 @@ export default function Export() {
       </p>
       {state === 'failed' && <p className="error" role="alert">The file couldn’t be made because its numbers didn’t pass a check. Update the wallet and try again.</p>}
       {c.excluded > 0 && <p className="notice">{plural(c.excluded, 'sale')} {c.excluded === 1 ? 'is' : 'are'} left out of the total{c.awaitingFx > 0 && <>, {c.awaitingFx} of them awaiting exchange-rate review</>}.</p>}
-      <section>
+      <section className="box">
         <h2>What’s on the first page</h2>
-        <dl className="sources">{facts(report, data, data.importedAt).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={k === 'Wallet' ? 'address-text' : ''}>{v}</dd></div>)}</dl>
+        <dl className="sources wide">{facts(report, data, data.importedAt).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className={k === 'Wallet' ? 'address-text' : ''}>{v}</dd></div>)}</dl>
       </section>
       <p className="help">It’s an estimate for an accountant to check. Not tax advice, and not a tax return.</p>
       <Credit />

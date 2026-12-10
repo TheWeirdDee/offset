@@ -28,13 +28,13 @@ export function AddressForm() {
   }
   return (
     <form className="address" onSubmit={submit} noValidate>
-      <label htmlFor="address">Your Solana wallet address</label>
+      <label className="sr" htmlFor="address">Your Solana wallet address</label>
       <div className="row">
-        <input id="address" value={value} onChange={(e) => { setValue(e.target.value); setError('') }} placeholder="Paste it here" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-invalid={!!error} aria-describedby="address-help" />
+        <input id="address" value={value} onChange={(e) => { setValue(e.target.value); setError('') }} placeholder="Paste your Solana wallet address" autoComplete="off" autoCapitalize="off" autoCorrect="off" spellCheck={false} aria-invalid={!!error} aria-describedby="address-help" />
         <button className="primary">Review my trades</button>
       </div>
       <p id="address-help" className={error ? 'error' : 'help'} role={error ? 'alert' : undefined}>
-        {error || 'No sign-up, nothing to connect. An address can’t move your money.'}
+        {error || 'Read-only. No sign-up, and no wallet connection needed.'}
       </p>
     </form>
   )

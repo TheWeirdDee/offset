@@ -1,5 +1,5 @@
 export class Upstream extends Error {
-  code: 'NO_KEY' | 'PLAN' | 'RATE' | 'DOWN' | 'BAD'
+  code: 'NO_KEY' | 'PLAN' | 'RATE' | 'DOWN' | 'BAD' | 'NOT_WALLET'
   constructor(code: Upstream['code'], message: string) {
     super(message)
     this.code = code

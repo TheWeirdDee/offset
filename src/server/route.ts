@@ -8,7 +8,7 @@ export const Address = z.string().refine((s) => isAddress(s), 'That is not a Sol
 export const Signature = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{80,90}$/)
 export const Raw = z.string().regex(/^[1-9]\d{0,24}$/)
 
-const STATUS = { NO_KEY: 503, PLAN: 503, RATE: 429, DOWN: 503, BAD: 502 } as const
+const STATUS = { NO_KEY: 503, PLAN: 503, RATE: 429, DOWN: 503, BAD: 502, NOT_WALLET: 400 } as const
 const hits = new Map<string, { n: number; until: number }>()
 const LIMIT = 400 // per minute, per address, per server instance
 

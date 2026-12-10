@@ -24,6 +24,8 @@ export default function Trade() {
       <p><Link href={`/w/${address}/trades`}>All sales</Link></p>
       <h1>{name} for {tokenName(data.tokens, r.received.mint)}</h1>
       <p className="help">{moment(r.time)}</p>
+      <div className="two">
+      <div className="stack">
       <section className="sumbox" aria-label="How this result was worked out">
         <dl className="sum">
           <div><dt>Sold {amount(r.raw, dp)} {name}</dt><dd><Dollars value={r.proceedsUsd} plain /></dd></div>
@@ -42,7 +44,9 @@ export default function Trade() {
         </section>
       )}
       {r.counted && r.orderUncertain && <p className="notice">This one could change. Some {name} of unknown age was in the wallet, and the oldest is always sold first.</p>}
-      <section>
+      </div>
+      <div className="stack">
+      <section className="box">
         <h2>What you sold, oldest first</h2>
         {r.lots.length === 0 ? (
           <p>No record of where this came from.</p>
@@ -60,7 +64,7 @@ export default function Trade() {
           </ul>
         )}
       </section>
-      <section>
+      <section className="box">
         <h2>Where the numbers come from</h2>
         <dl className="sources">
           <div><dt>Sale</dt><dd><Out href={txLink(r.signature)}>{short(r.signature)} on Solscan</Out></dd></div>
@@ -68,6 +72,8 @@ export default function Trade() {
           <div><dt>Exchange rate</dt><dd>{r.fx.ok ? <><Out href={CBN_PAGE}>Central Bank of Nigeria</Out>, weighted average<small>{day(r.time)}</small></> : REASON[r.fx.reason][1]}</dd></div>
         </dl>
       </section>
+      </div>
+      </div>
       <Credit />
     </>
   )

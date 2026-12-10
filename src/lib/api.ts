@@ -38,7 +38,7 @@ async function patient<T>(fn: () => Promise<T>): Promise<T> {
     }
 }
 export const source: Source = {
-  signatures: (address, before) => patient(() => api(`/api/signatures?${params({ address, before })}`)),
+  signatures: (address, before, check) => patient(() => api(`/api/signatures?${params({ address, before, check: check ? 1 : undefined })}`)),
   walletPage: (kind, address, from, to, cursor) => patient(() => api(`/api/coingecko?${params({ kind, address, from, to, cursor })}`)),
   facts: (address, signatures) => patient(() => api('/api/transactions', { address, signatures })),
   prices: (asks) => patient(() => api('/api/prices', asks)),

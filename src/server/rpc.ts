@@ -19,6 +19,11 @@ export async function rpc(method: string, params: unknown[], tries = 6): Promise
   if (body?.error) throw new Upstream('BAD', `Solana: ${String(body.error.message).slice(0, 160)}`)
   return body?.result
 }
+/** Wallets belong to the System program, or have never been used. Programs, tokens and token accounts do not. */
+export async function isWallet(address: string): Promise<boolean> {
+  const r = await rpc('getAccountInfo', [address, { encoding: 'base64', dataSlice: { offset: 0, length: 0 } }])
+  return !r?.value || (r.value.owner === '11111111111111111111111111111111' && !r.value.executable)
+}
 export type Sig = { signature: string; slot: number; time: number }
 export async function signatures(address: string, before?: string): Promise<Sig[]> {
   const r = await rpc('getSignaturesForAddress', [address, { limit: 1000, ...(before ? { before } : {}) }])

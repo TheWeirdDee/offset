@@ -127,7 +127,7 @@ export default function Sell() {
       )}
 
       {main.length === 0 ? (
-        <Empty title="Nothing to preview"><p>Apart from SOL and dollar stablecoins, this wallet doesn’t hold anything of value.</p></Empty>
+        <Empty title="No eligible tokens found to preview"><p>SOL and dollar stablecoins aren’t offered here.{rest > 0 && ` The other ${plural(rest, 'token')} in this wallet ${rest === 1 ? 'has' : 'have'} no known cost and almost no value.`}</p></Empty>
       ) : (
         <ul className="holdings">
           {main.map((i) => {
@@ -166,7 +166,7 @@ export default function Sell() {
           })}
         </ul>
       )}
-      {rest > 0 && <p className="help">{plural(rest, 'other token')} {rest === 1 ? 'has' : 'have'} no known cost and almost no value, so {rest === 1 ? 'it isn’t' : 'they aren’t'} shown.</p>}
+      {rest > 0 && main.length > 0 && <p className="help">{plural(rest, 'other token')} {rest === 1 ? 'has' : 'have'} no known cost and almost no value, so {rest === 1 ? 'it isn’t' : 'they aren’t'} shown.</p>}
       {rate && <p className="help">Naira here uses the Central Bank’s rate for {rate.date}. The real figure will use the rate on the day you sell.</p>}
       <p className="help">SOL isn’t offered, because you need it to pay network fees.</p>
       <Credit />

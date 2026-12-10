@@ -28,6 +28,8 @@ export default function Result() {
           <p className="actions"><button onClick={w.refresh} disabled={!!w.refreshing}>{w.refreshing ? 'Trying…' : 'Try those again'}</button></p>
         </div>
       )}
+      <div className="two">
+      <div className="stack">
       {empty ? (
         <Empty title="Nothing here yet">
           <p>Offset found no transactions on this wallet. Check that you pasted the right address.</p>
@@ -58,9 +60,10 @@ export default function Result() {
               {c.entered > 0 && <p className="help">{plural(c.entered, 'counted sale')} {c.entered === 1 ? 'uses' : 'use'} a cost entered by you.</p>}
             </div>
           </section>
-          <p className="help">These are realised results: what you gained or lost on things you actually sold, in this wallet only. It’s an estimate, not your tax bill.</p>
+          <p className="help">Estimate for one Solana wallet. These are realised results: what you gained or lost on things you actually sold, not your tax bill.</p>
         </>
       )}
+      </div>
       {!empty && (
         <section className="next">
           <h2>What you can do</h2>
@@ -71,6 +74,7 @@ export default function Result() {
           </ul>
         </section>
       )}
+      </div>
       <section className="scope">
         <p>
           Read {moment(data.importedAt)}: {plural(data.facts.length, 'transaction')}{data.earliest ? ` going back to ${day(data.earliest)}` : ''}.

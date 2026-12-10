@@ -42,8 +42,9 @@ export function facts(report: Report, data: Imported, now: number): [string, str
   const c = report.coverage
   return [
     ['Wallet', data.address],
-    ['Period', `1 January ${report.year} to 31 December ${report.year}, Lagos time`],
-    ['Made', `${stamp(now)} Lagos time, from data read ${stamp(data.importedAt)}`],
+    ['Reporting period', `1 January ${report.year} to 31 December ${report.year}, Lagos time`],
+    ['Data through', `${stamp(data.importedAt)} Lagos time`],
+    ['Made', `${stamp(now)} Lagos time`],
     ['History found from', data.earliest ? lagosDate(data.earliest) + (data.truncated ? ' (older activity exists that was not read)' : '') : 'None'],
     ...(data.unread ? [['Transactions that could not be read', String(data.unread)] as [string, string]] : []),
     ['Sales found', String(c.disposals)],
