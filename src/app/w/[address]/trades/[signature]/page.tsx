@@ -58,7 +58,7 @@ export default function Trade() {
                 <span><b>{amount(l.raw, dp)} {name}</b><small>{l.basis === 'unknown' ? `In this wallet from ${day(l.acquiredAt)}` : `Bought ${day(l.acquiredAt)}`}</small></span>
                 <span className="figures">
                   <Dollars value={l.costUsd} plain />
-                  <small>{l.basis === 'entered' ? <em>Entered by you</em> : l.basis === 'market' ? <em>Estimated</em> : l.basis === 'reward' ? <em>Reward, at its value then</em> : <Out href={txLink(l.signature)}>{l.basis === 'unknown' ? 'See arrival' : 'See purchase'}</Out>}</small>
+                  <small>{l.basis === 'entered' ? <em>Entered by you</em> : l.basis === 'market' ? <em>Estimated arrival value</em> : l.basis === 'reward' ? <em>Reward, at its value then</em> : <Out href={txLink(l.signature)}>{l.basis === 'unknown' ? 'See arrival' : 'See purchase'}</Out>}</small>
                 </span>
               </li>
             ))}

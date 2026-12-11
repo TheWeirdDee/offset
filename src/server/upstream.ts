@@ -1,3 +1,9 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
+
+const budgets = new AsyncLocalStorage<number>()
+export const withinBudget = <T>(fn: () => Promise<T>, ms = 48_000): Promise<T> => budgets.run(Date.now() + ms, fn)
+const remaining = () => (budgets.getStore() ?? Infinity) - Date.now()
+
 export class Upstream extends Error {
   code: 'NO_KEY' | 'PLAN' | 'RATE' | 'DOWN' | 'BAD' | 'NOT_WALLET' | 'REFUSED'
   constructor(code: Upstream['code'], message: string) {
@@ -5,7 +11,10 @@ export class Upstream extends Error {
     this.code = code
   }
 }
-export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+export const wait = (ms: number) => {
+  if (ms + 250 >= remaining()) throw new Upstream('DOWN', 'The data request took too long. Try a smaller batch or try again.')
+  return new Promise<void>((r) => setTimeout(r, ms))
+}
 
 export async function pool<T, R>(items: T[], size: number, fn: (x: T) => Promise<R>): Promise<R[]> {
   const out = new Array<R>(items.length)
@@ -13,6 +22,7 @@ export async function pool<T, R>(items: T[], size: number, fn: (x: T) => Promise
   const worker = async () => {
     while (next < items.length) {
       const i = next++
+      if (remaining() < 250) throw new Upstream('DOWN', 'The data request took too long. Try again.')
       out[i] = await fn(items[i]!)
     }
   }
@@ -21,13 +31,15 @@ export async function pool<T, R>(items: T[], size: number, fn: (x: T) => Promise
 }
 
 export async function getJson(url: string, init: RequestInit, name: string, tries = 4): Promise<{ status: number; body: any }> {
+  const deadline = Math.min(Date.now() + 45_000, Date.now() + remaining())
   for (let i = 0; ; i++) {
+    if (deadline - Date.now() < 250) throw new Upstream('DOWN', `${name} took too long. Try again.`)
     const last = i === tries - 1
     let res: Response
     try {
-      res = await fetch(url, { ...init, signal: AbortSignal.timeout(20_000) })
+      res = await fetch(url, { ...init, signal: AbortSignal.timeout(Math.max(1, Math.min(12_000, deadline - Date.now()))) })
     } catch {
-      if (last) throw new Upstream('DOWN', `${name} did not answer`)
+      if (last || deadline - Date.now() < 1000) throw new Upstream('DOWN', `${name} did not answer`)
       await wait(600 * (i + 1))
       continue
     }

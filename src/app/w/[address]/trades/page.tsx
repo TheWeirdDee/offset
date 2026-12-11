@@ -1,4 +1,5 @@
 'use client'
+import { disputed } from '@/engine/report.ts'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useState } from 'react'
@@ -14,7 +15,7 @@ function List() {
   const router = useRouter()
   const [limit, setLimit] = useState(60)
   const all = report.rows.filter((r) => !r.stablecoin).reverse()
-  const rows = all.filter((r) => (show === 'in' ? r.counted : show === 'out' ? !r.counted : true))
+  const rows = all.filter((r) => (show === 'in' ? r.counted : show === 'out' ? !r.counted : show === 'disputed' ? disputed(r.valuation) : true))
   const c = report.coverage
   const other = ledger.reviews.filter((r) => (r.reason === 'TRANSFER_OUT' || r.reason === 'UNSUPPORTED_ACTIVITY') && lagosDate(r.time).startsWith(`${REPORT_YEAR}-`)).reverse()
   return (
@@ -22,7 +23,7 @@ function List() {
       <h1>Sales in {REPORT_YEAR}</h1>
       <p className="help">Every time you sold or swapped a token. Swapping one token for another counts as selling the first one.</p>
       <div className="filter" role="group" aria-label="Show">
-        {([['all', 'All', c.disposals], ['in', 'Counted', c.counted], ['out', 'Left out', c.excluded]] as const).map(([k, l, n]) => (
+        {([['all', 'All', c.disposals], ['in', 'Counted', c.counted], ['out', 'Left out', c.excluded], ['disputed', 'Price review', c.disputed]] as const).map(([k, l, n]) => (
           <button key={k} aria-pressed={show === k} onClick={() => router.replace(k === 'all' ? path : `${path}?show=${k}`, { scroll: false })}>{l} {n}</button>
         ))}
       </div>
@@ -39,7 +40,7 @@ function List() {
                   <span className="what">
                     <span><b>{tokenName(data.tokens, r.mint)}</b> {r.received ? `for ${tokenName(data.tokens, r.received.mint)}` : 'spent'}</span>
                     <small>{day(r.time)} · {amount(r.raw, data.tokens[r.mint]?.decimals ?? 0)} sold</small>
-                    {(typed || guess || (r.counted && r.orderUncertain)) && <small>{typed && <em>Entered by you</em>} {guess && <em>Estimated</em>} {r.counted && r.orderUncertain && <em>Could change</em>}</small>}
+                    {(typed || guess || (r.counted && r.orderUncertain)) && <small>{typed && <em>Entered by you</em>} {guess && <em>Estimated arrival value</em>} {r.counted && r.orderUncertain && <em>Could change</em>}</small>}
                   </span>
                   <span className="figures">
                     {r.resultUsd ? (

@@ -13,3 +13,16 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: Start production app
+        run: |
+          npm start -- -p 3199 > /tmp/offset-browser.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:3199/method > /dev/null; then break; fi
+            sleep 1
+          done
+      - run: npm run check:sale
+      - run: npm run check:sale
+        env:
+          SALE_WIDTH: 390
+      - run: npm run check:recovery

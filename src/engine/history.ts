@@ -7,6 +7,7 @@ export type Swap = { signature: string; time: number; slot: number; out: { mint:
 export type TxFact = {
   signature: string
   slot: number
+  uncertainMints?: string[]
   time: number
   accounts: { account: string; mint: string; pre: bigint; post: bigint }[]
   decimals: Record<string, number>
@@ -56,7 +57,7 @@ export function toEvents(facts: TxFact[], valuate: (s: Swap) => Valuation, enter
   facts.forEach((f, order) => {
     if (seen.has(f.signature)) return
     seen.add(f.signature)
-    const base = { signature: f.signature, slot: f.slot, order, time: f.time }
+    const base = { signature: f.signature, slot: f.slot, order, time: f.time, uncertainMints: f.uncertainMints }
     const mine = (mint: string) => entered[`${f.signature}:${mint}`]
     const answer = answers[f.signature]
 

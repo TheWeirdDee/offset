@@ -1,7 +1,9 @@
 import { Decimal } from 'decimal.js'
 import { PDFDocument, rgb, StandardFonts, PDFName, PDFString, type PDFFont, type PDFPage } from 'pdf-lib'
-import { assertReport, type Report, type Row } from '../engine/report.ts'
-import { lagosDate } from '../engine/fx.ts'
+import { assertReport, disputed, type Report, type Row } from '../engine/report.ts'
+import { fxFor, lagosDate, type FxTable } from '../engine/fx.ts'
+import { limits } from './coverage.ts'
+import { boughtAt, type Entry } from './entered.ts'
 import type { Imported } from './import.ts'
 import { AWAITING, EXAMPLE, REASON, txLink } from './words.ts'
 
@@ -16,6 +18,20 @@ export type SheetRow = {
   date: string; token: string; mint: string; quantity: string; proceedsUsd: string; costUsd: string; resultUsd: string; rate: string; rateDate: string; resultNgn: string
   counted: string; notes: string; acquired: string; costSource: string; priceSource: string; signature: string
 }
+/** Rewards the user marked, at their value the day they arrived. Income for that year, apart from any later sale (section 9.5(4)). */
+export type Income = { date: string; token: string; mint: string; quantity: string; usd: string; rate: string; ngn: string; source: string; signature: string }
+export function income(entries: Entry[], data: Imported, fx: FxTable, year: number, now: number): Income[] {
+  return entries.filter((e) => e.basis === 'reward' && e.date.startsWith(`${year}-`)).sort((a, b) => a.date.localeCompare(b.date)).map((e) => {
+    const [signature, mint] = e.key.split(':') as [string, string]
+    const rate = fxFor(fx, boughtAt(e), now)
+    return {
+      date: e.date, token: data.tokens[mint]?.symbol || '', mint, quantity: e.amount, usd: new Decimal(e.paid).toDecimalPlaces(2).toFixed(2), rate: rate.ok ? rate.rate.toFixed() : AWAITING,
+      ngn: rate.ok ? new Decimal(e.paid).mul(rate.rate).toDecimalPlaces(2).toFixed(2) : AWAITING, source: e.source ?? 'CoinGecko price on arrival', signature,
+    }
+  })
+}
+export const INCOME_NOTE = 'These rewards are income for the year they arrived, apart from any gain when they are sold. They are not in the net result. Confirm how to report them with an accountant.'
+
 /** One model for the screen, the CSV and the PDF. A missing figure is words, never 0. */
 export function sheet(report: Report, data: Imported): SheetRow[] {
   assertReport(report)
@@ -28,7 +44,7 @@ export function sheet(report: Report, data: Imported): SheetRow[] {
       rate: r.fx.ok ? r.fx.rate.toFixed() : AWAITING, rateDate: r.fx.date,
       resultNgn: r.resultNgn ? r.resultNgn.toFixed(2) : r.resultUsd && !r.fx.ok ? AWAITING : 'Not known',
       counted: r.counted ? 'Yes' : 'No',
-      notes: [reasons(r), r.unresolvedRaw > 0n ? `Cost not known for ${qty(r.unresolvedRaw, t?.decimals ?? 0)} of this sale` : '', r.counted && r.orderUncertain ? 'Missing history could change which purchase this used' : ''].filter(Boolean).join('; '),
+      notes: [reasons(r), r.unresolvedRaw > 0n ? `Cost not known for ${qty(r.unresolvedRaw, t?.decimals ?? 0)} of this sale` : '', r.counted && r.orderUncertain ? 'Provisional: which purchase was sold first may change' : '', disputed(r.valuation) && r.valuation.ok && r.valuation.other ? `CoinGecko prices disagree: ${r.valuation.other.source} gives $${r.valuation.other.usd.toDecimalPlaces(2).toFixed(2)}` : ''].filter(Boolean).join('; '),
       acquired: [...new Set(r.lots.map((l) => (l.basis === 'unknown' ? 'not known' : lagosDate(l.acquiredAt))))].join(' + '),
       costSource: [...new Set(r.lots.map((l) => ({ swap: 'Swap on this wallet', entered: 'Entered by you', market: 'ESTIMATE: market price on arrival', reward: 'Reward: market price on arrival', unknown: 'Not known' })[l.basis]))].join(' + '),
       priceSource: r.valuation.ok ? `${r.valuation.source} (${r.valuation.granularity}, ${stamp(r.valuation.observedAt)})` : r.valuation.detail,
@@ -45,20 +61,23 @@ export function facts(report: Report, data: Imported, now: number): [string, str
   return [
     [data.others?.length ? 'Wallets' : 'Wallet', data.address === EXAMPLE ? 'EXAMPLE. The trades in this file are made up.' : [data.address, ...(data.others ?? [])].join(', ')],
     ['Reporting period', `1 January ${report.year} to 31 December ${report.year}, Lagos time`],
-    ['Data through', `${stamp(data.importedAt)} Lagos time`],
+    ['Data through', data.address === EXAMPLE ? `${stamp(data.facts.at(-1)!.time)} Lagos time, illustrative trades` : `${stamp(data.importedAt)} Lagos time`],
     ['Made', `${stamp(now)} Lagos time`],
     ['History found from', data.earliest ? lagosDate(data.earliest) + (data.truncated ? ' (older activity exists that was not read)' : '') : 'None'],
     ...(data.unread ? [['Transactions that could not be read', String(data.unread)] as [string, string]] : []),
+    ['Exchange rate data', data.fxSavedAt ? `Saved Central Bank snapshot from ${stamp(data.fxSavedAt)} Lagos time; live service unavailable. Missing rates need review.` : `Central Bank data retrieved ${data.fxRetrievedAt ? stamp(data.fxRetrievedAt) + ' Lagos time' : 'by the app'}; historical rates may be cached.`],
     ['Sales found', String(c.disposals)],
     ['Sales in the naira total', String(c.counted)],
     ['Sales left out', String(c.excluded)],
     ['Left out, awaiting exchange-rate review', String(c.awaitingFx)],
     ['Counted, using a cost entered by you', String(c.entered)],
     ['Transfers out explained by you', String(c.answered)],
-    ['Counted, but missing history could change the result', String(c.orderUncertain)],
+    ['Counted, but provisional: purchase order may change', String(c.orderUncertain)],
+    ...(c.disputed ? [['Counted, though CoinGecko prices disagree', String(c.disputed)] as [string, string]] : []),
+    ...limits(data).map((x, i): [string, string] => [i ? '' : 'Where the reading stopped short', x]),
     ['Gains (NGN)', total(report.ngn.gains)],
     ['Losses (NGN)', total(report.ngn.losses)],
-    ['Net (NGN)', total(report.ngn.net)],
+    ['Supported net result (NGN)', total(report.ngn.net)],
     ...(c.estimated ? ([['Of that, resting on estimated costs (NGN)', report.estimated.net.toFixed(2)], ['Sales using an estimated cost', String(c.estimated)]] as [string, string][]) : []),
   ]
 }
@@ -66,6 +85,8 @@ export const METHOD = [
   'An estimate for an accountant to review. Not tax advice and not a tax return. It covers only the wallets listed above.',
   'Each gain or loss is worked out in US dollars, oldest purchase first (FIFO), then converted to naira at the Central Bank of Nigeria NFEM weighted average for the date of sale. Source: NRS Information Circular 2026/21, sections 9.1 to 9.4.',
   'The circular says prices must come from a source approved by NRS. We found no published list of approved sources as of 9 December 2026, so CoinGecko prices are unconfirmed.',
+  'Where CoinGecko has a record of the trade itself, that is used. Otherwise its SOL price for the nearest hour, then the close of the last one-minute candle finished before the trade, taken from the token\'s most liquid pool, which may not be the one traded in, then its price for the nearest hour. Each row says which, and when.',
+  'Where a purchase was entered by date alone, it is taken as midday in Lagos. If another purchase of the same token was made that day, the order is uncertain and the sale is marked provisional.',
   'Where the Central Bank published no rate, the naira result is left out. No nearby rate is used in its place.',
   'Tokens sent to your own wallet, sent as a gift or staked are not treated as sales (sections 7.2.2 and 7.2.3, and table 7.1 item 15). Paying someone in tokens is (item 5). Offset takes your word for which it was.',
   'Where no more than 1 part in 10,000 of a sale has no known cost, that part is treated as costing nothing, which can only overstate the gain.',
@@ -75,18 +96,19 @@ export const METHOD = [
 
 /** Quotes every cell, and defuses anything a spreadsheet would run as a formula. */
 const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v) ? `'${v}` : v).replace(/"/g, '""')}"`
-export function csv(report: Report, data: Imported, now: number): string {
+export function csv(report: Report, data: Imported, now: number, rewards: Income[] = []): string {
   const line = (xs: string[]) => xs.map(cell).join(',')
   const rows = sheet(report, data)
   const head = ['Sold (Lagos time)', 'Token', 'Token address', 'Quantity', 'Proceeds USD', 'Cost USD', 'Result USD', 'NGN per USD', 'Rate date', 'Result NGN', 'In naira total', 'Notes', 'Acquired', 'Cost source', 'Price source', 'Transaction']
   return '﻿' + [
     line(['Offset worksheet']), ...facts(report, data, now).map(line), '', line(head),
     ...rows.map((r) => line([r.date, r.token, r.mint, r.quantity, r.proceedsUsd, r.costUsd, r.resultUsd, r.rate, r.rateDate, r.resultNgn, r.counted, r.notes, r.acquired, r.costSource, r.priceSource, txLink(r.signature)])),
+    ...(rewards.length ? ['', line(['Rewards received']), line([INCOME_NOTE]), line(['Arrived', 'Token', 'Token address', 'Quantity', 'Value USD', 'NGN per USD', 'Value NGN', 'Price source', 'Transaction']), ...rewards.map((r) => line([r.date, r.token, r.mint, r.quantity, r.usd, r.rate, r.ngn, r.source, txLink(r.signature)]))] : []),
     '', ...METHOD.map((m) => line([m])), line(['Sources', 'Data by Coingecko API', CBN, NRS]),
   ].join('\r\n')
 }
 
-export async function pdf(report: Report, data: Imported, now: number): Promise<Uint8Array> {
+export async function pdf(report: Report, data: Imported, now: number, rewards: Income[] = []): Promise<Uint8Array> {
   const doc = await PDFDocument.create()
   doc.setTitle(`Offset worksheet ${report.year}`)
   const sans = await doc.embedFont(StandardFonts.Helvetica)
@@ -140,13 +162,14 @@ export async function pdf(report: Report, data: Imported, now: number): Promise<
   text(`Estimated disposal worksheet, ${report.year}. For accountant review.`, M, { size: 11 })
   y -= 22
   for (const [k, v] of facts(report, data, now)) {
-    const total = k.startsWith('Net')
+    const total = k.startsWith('Supported net')
     text(k, M, { color: soft, size: 9 })
     text(k.endsWith('(NGN)') ? two(v) : v, M + 250, { f: total ? bold : sans, size: 9 })
     if (total) { page.drawLine({ start: { x: M + 250, y: y - 4 }, end: { x: M + 400, y: y - 4 }, thickness: 0.6, color: ink }); page.drawLine({ start: { x: M + 250, y: y - 6.5 }, end: { x: M + 400, y: y - 6.5 }, thickness: 0.6, color: ink }) }
     y -= 14
   }
   y -= 10
+  if (y < M + METHOD.length * 22) fresh(false)
   for (const m of METHOD) for (const l of wrap(m, sans, 8, W - 2 * M)) { text(l, M, { color: soft }); y -= 11 }
   fresh(true)
   const rows = sheet(report, data)
@@ -166,6 +189,22 @@ export async function pdf(report: Report, data: Imported, now: number): Promise<
     y = top - h + 10
     page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.4, color: rule })
     y -= 11
+  }
+  if (rewards.length) {
+    fresh(false)
+    text('Rewards received', M, { f: bold, size: 12 })
+    y -= 16
+    for (const l of wrap(INCOME_NOTE, sans, 8, W - 2 * M)) { text(l, M, { color: soft }); y -= 11 }
+    y -= 8
+    const rc: [string, number, boolean][] = [['Arrived', 70, false], ['Token', 80, false], ['Quantity', 110, true], ['Value USD', 90, true], ['NGN per USD', 100, true], ['Value NGN', 110, true], ['Price source', 200, false]]
+    const line = (vals: string[], o: object) => { let x = M; rc.forEach(([, w, right], i) => { text(fit(vals[i]!, sans, 7.5, w - 5), x + (right ? 0 : i === 6 ? 14 : 4), { size: 7.5, right: right ? x + w : undefined, ...o }); x += w }) }
+    line(rc.map(([h]) => h), { f: bold, color: soft })
+    y -= 16
+    for (const r of rewards) {
+      if (y < M + 20) fresh(false)
+      line([r.date, r.token || `${r.mint.slice(0, 4)}...${r.mint.slice(-4)}`, r.quantity, two(r.usd), r.rate === AWAITING ? 'Awaiting' : two(r.rate), r.ngn === AWAITING ? 'Awaiting review' : two(r.ngn), r.source], {})
+      y -= 16
+    }
   }
   const pages = doc.getPages()
   pages.forEach((p, i) => {

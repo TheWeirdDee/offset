@@ -1,4 +1,8 @@
 import type { NextConfig } from 'next'
+import { execFileSync } from 'node:child_process'
+const git = (...args: string[]) => { try { return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { return '' } }
+const releaseCommit = process.env.VERCEL_GIT_COMMIT_SHA || git('rev-parse', 'HEAD') || 'unknown'
+const releaseDirty = process.env.VERCEL_GIT_COMMIT_SHA ? 'false' : String(Boolean(git('status', '--porcelain')))
 
 // Next's own inline scripts need 'unsafe-inline'. Everything else is this site only: no outside script, frame, form or request.
 const csp = [
@@ -8,6 +12,7 @@ const csp = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  env: { OFFSET_RELEASE_COMMIT: releaseCommit, OFFSET_RELEASE_DIRTY: releaseDirty },
   turbopack: { root: import.meta.dirname },
   async headers() {
     return [{ source: '/:path*', headers: [

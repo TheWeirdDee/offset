@@ -9,11 +9,11 @@ import { amount, short, txLink, usd } from '@/lib/words.ts'
 import type { Built, Quote } from '@/server/jupiter.ts'
 import { Dollars, Out } from './bits.tsx'
 
-export type PendingSale = { signature: string; mint: string; symbol: string; lastBlock: number }
+export type PendingSale = { signature: string; mint: string; symbol: string; lastBlock: number; /** this browser couldn't keep a record of it */ unsaved?: boolean }
 export const pendingKey = (address: string) => `offset:pending:${address}`
 /** Older versions kept one sale instead of a list. */
 export const pendingList = (v: PendingSale[] | PendingSale | undefined): PendingSale[] => (!v ? [] : Array.isArray(v) ? v : [v])
-const remember = (address: string, s: PendingSale) => update<PendingSale[]>(pendingKey(address), (v) => [...pendingList(v).filter((x) => x.signature !== s.signature), s]).catch(() => {})
+const remember = (address: string, s: PendingSale) => update<PendingSale[]>(pendingKey(address), (v) => [...pendingList(v).filter((x) => x.signature !== s.signature), s]).then(() => true, () => false)
 const unremember = (address: string, s: PendingSale) => update<PendingSale[]>(pendingKey(address), (v) => pendingList(v).filter((x) => x.signature !== s.signature)).catch(() => {})
 
 const FRESH_MS = 40_000
@@ -90,14 +90,14 @@ export function SaleDialog(p: {
     let signed: { tx: string; signature: string }
     try {
       signed = await sign(wallet, account, built.tx)
-    } catch {
-      return setStep({ at: 'stop', again: true, message: 'You didn’t sign, so nothing was sold.' })
+    } catch (e) {
+      return setStep({ at: 'stop', again: true, message: e instanceof Error && e.message === 'CHANGED' ? 'Your wallet changed this sale after you reviewed it, so Offset stopped it. Nothing was sold.' : 'You didn’t sign, so nothing was sold.' })
     }
     const sale: PendingSale = { signature: signed.signature, mint: p.mint, symbol: p.symbol, lastBlock: built.lastBlock }
     // Remembered before sending: if the answer is lost, the sale is looked up rather than repeated.
-    await remember(p.address, sale)
+    if (!(await remember(p.address, sale))) sale.unsaved = true
     try {
-      await api('/api/swap/send', { tx: signed.tx })
+      await api('/api/swap/send', { tx: signed.tx, receipt: built.receipt })
     } catch (e) {
       if (e instanceof ApiError && e.code === 'REFUSED') {
         await unremember(p.address, sale)
@@ -146,7 +146,7 @@ export function SaleDialog(p: {
             </dl>
             <p className="help">Goes to your own wallet, {short(p.address)}, through {quote.venues.join(', ')}. The exchanges’ own charges are already in the price. If you don’t have a USDC account yet, Solana also holds about 0.002 SOL as a deposit.{p.whole && ` Your emptied ${p.symbol} account stays open.`} Offset test-ran this sale and checked that only {p.symbol} leaves your wallet.</p>
             <p className="help">Offset won’t buy anything back. Nigeria has rules against transactions made only to avoid tax, so ask an adviser before rebuying the same token.</p>
-            {left > 0 ? <p className="actions"><button className="primary" onClick={() => confirm(step.built)}>Approve in wallet</button><span className="help">Price held for {left}s</span></p> : <p className="actions"><button className="primary" onClick={build}>Price expired. Check again</button></p>}
+            {left > 0 ? <p className="actions"><button className="primary" onClick={() => confirm(step.built)}>Approve in wallet</button><span className="help">Refresh quote in {left}s</span></p> : <p className="actions"><button className="primary" onClick={build}>Price expired. Check again</button></p>}
           </>
         )
       })()}
@@ -191,6 +191,7 @@ export function Pending({ sale, address, onDone }: { sale: PendingSale; address:
   return (
     <section className="notice" role="status">
       <p><b>{text}</b></p>
+      {sale.unsaved && state === 'pending' && <p className="wait">This browser couldn’t save a record of the sale. Keep this page open, or copy its signature: <code>{sale.signature}</code></p>}
       <p className="actions">
         {state !== 'expired' && <Out href={txLink(sale.signature)}>See it on Solscan</Out>}
         {state !== 'pending' && <button className="primary" onClick={clear}>{state === 'confirmed' ? 'Update my result' : 'OK'}</button>}

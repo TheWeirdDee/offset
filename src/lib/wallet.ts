@@ -2,6 +2,7 @@
 import { getWallets } from '@wallet-standard/app'
 import type { Wallet, WalletAccount } from '@wallet-standard/base'
 import { getBase58Decoder } from '@solana/kit'
+import { messageOf, sameMessage } from './same.ts'
 import { useEffect, useState } from 'react'
 
 const CONNECT = 'standard:connect'
@@ -31,7 +32,8 @@ const bytes = (b64: string) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)
 export async function sign(w: Wallet, account: WalletAccount, txBase64: string): Promise<{ tx: string; signature: string }> {
   const f = w.features[SIGN] as { signTransaction(i: { account: WalletAccount; transaction: Uint8Array; chain: string }): Promise<readonly { signedTransaction: Uint8Array }[]> }
   const out = (await f.signTransaction({ account, transaction: bytes(txBase64), chain: 'solana:mainnet' }))[0]!.signedTransaction
-  // One signature, then the message. Wallets may add their own safety checks to the message.
+  // What comes back must do what was reviewed. A wallet may only add checks of its own.
+  if (!sameMessage(messageOf(bytes(txBase64)), messageOf(out))) throw new Error('CHANGED')
   if (out[0] !== 1) throw new Error('UNEXPECTED')
   let s = ''
   for (const x of out) s += String.fromCharCode(x)

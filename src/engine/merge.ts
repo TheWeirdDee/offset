@@ -49,5 +49,21 @@ export function mergeFacts(lists: TxFact[][]): TxFact[] {
       const had = all.get(f.signature)
       all.set(f.signature, had ? { ...had, accounts: [...had.accounts, ...f.accounts], decimals: { ...had.decimals, ...f.decimals }, what: join(had.what, f.what) } : f)
     }
-  return [...all.values()].sort((a, b) => a.slot - b.slot)
+  const groups = new Map<string, Set<string>>()
+  const sources = new Map<string, Set<number>>()
+  lists.forEach((list, index) => list.forEach(f => {
+    for (const [mint, delta] of changes(f.what).deltas) {
+      if (!delta) continue
+      const key = `${f.slot}:${mint}`
+      groups.set(key, (groups.get(key) ?? new Set()).add(f.signature))
+      sources.set(key, (sources.get(key) ?? new Set()).add(index))
+    }
+  }))
+  return [...all.values()].map(f => {
+    const uncertainMints = changes(f.what).deltas.filter(([mint]) => {
+      const key = `${f.slot}:${mint}`
+      return (groups.get(key)?.size ?? 0) > 1 && (sources.get(key)?.size ?? 0) > 1
+    }).map(([mint]) => mint)
+    return { ...f, uncertainMints: [...new Set([...(f.uncertainMints ?? []), ...uncertainMints])] }
+  }).sort((a, b) => a.slot - b.slot || a.signature.localeCompare(b.signature))
 }

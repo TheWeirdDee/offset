@@ -1,8 +1,9 @@
 import { Decimal } from 'decimal.js'
 import type { Amount, Disposal, EnteredLot, LedgerEvent, Lot, LotUse, Reason, ReviewItem, Valuation } from './types.ts'
 import { SOL } from './types.ts'
+import { lagosDate } from './fx.ts'
 
-export type Ledger = { disposals: Disposal[]; reviews: ReviewItem[]; lots: Map<string, Lot[]>; /** mints holding tokens of unknown purchase date */ undated: Set<string>; /** movements the user explained */ answered: number }
+export type Ledger = { disposals: Disposal[]; reviews: ReviewItem[]; lots: Map<string, Lot[]>; /** mints holding tokens of unknown purchase date */ undated: Set<string>; /** mint and day of purchases whose order within the day decided a sale */ ties: Set<string>; /** movements the user explained */ answered: number }
 
 /** Part of a sale this small (1 in 10,000) with no known cost doesn't sink the sale. It is treated as free, which can only overstate the gain, and is disclosed. */
 export const IMMATERIAL = 10_000n
@@ -19,6 +20,7 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
   const disposals: Disposal[] = []
   const reviews: ReviewItem[] = []
   const undated = new Set<string>()
+  const ties = new Set<string>()
   let answered = 0
 
   const seen = new Set<string>()
@@ -34,6 +36,7 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
 
   const add = (e: LedgerEvent, mint: string, raw: bigint, costUsd: Decimal | null, basis: Lot['basis'], issue?: Reason) => {
     if (raw <= 0n) return
+    if (e.uncertainMints?.includes(mint)) issue = 'ORDER_UNCERTAIN'
     queue(mint).push({ id: `${e.signature}:${mint}`, mint, acquiredAt: e.time, signature: e.signature, raw, costUsd: issue ? null : costUsd, basis, issue })
   }
 
@@ -46,8 +49,8 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
       left -= n
       const lot: Lot = {
         id: `${e.signature}:${mint}:entered${i}`, mint, acquiredAt: l.acquiredAt, signature: e.signature, raw: n, basis: l.basis ?? 'entered',
-        costUsd: l.costUsd === null ? null : n === l.raw ? l.costUsd : l.costUsd.mul(toDec(n)).div(toDec(l.raw)),
-        issue: l.costUsd === null ? 'ENTERED_FX' : undefined,
+        costUsd: e.uncertainMints?.includes(mint) || l.costUsd === null ? null : n === l.raw ? l.costUsd : l.costUsd.mul(toDec(n)).div(toDec(l.raw)),
+        issue: e.uncertainMints?.includes(mint) ? 'ORDER_UNCERTAIN' : l.costUsd === null ? 'ENTERED_FX' : undefined, dayOnly: l.dayOnly,
       }
       const q = queue(mint)
       const at = q.findIndex((x) => x.acquiredAt > lot.acquiredAt)
@@ -89,8 +92,16 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
 
   const dispose = (e: LedgerEvent, out: Amount, received: Amount | null, valuation: Valuation): Decimal | null => {
     const stable = stablecoins.has(out.mint)
-    const orderUncertain = !stable && undated.has(out.mint)
+    const undatedNow = undated.has(out.mint)
+    const before = new Map(queue(out.mint).map((l) => [l.id, l]))
     const { uses, short } = take(out.mint, out.raw)
+    const kept = queue(out.mint)
+    // Only the day of some purchases is known. If a sale used one purchase of that day and left another, it may have used the wrong one.
+    for (const u of uses) {
+      const a = before.get(u.lotId)!
+      if (kept.some((b) => b.id !== a.id && (a.dayOnly || b.dayOnly) && lagosDate(a.acquiredAt) === lagosDate(b.acquiredAt))) ties.add(tie(a))
+    }
+    const orderUncertain = !stable && (uses.some(u => u.issue === 'ORDER_UNCERTAIN') || e.uncertainMints?.includes(out.mint) || undatedNow || uses.some((u) => ties.has(tie({ mint: out.mint, acquiredAt: u.acquiredAt }))))
     const issues = new Set<Reason>()
     const proceeds = valuation.ok ? valuation.usd : null
     const unknown = uses.reduce((n, u) => (u.issue ? n + u.raw : n), short)
@@ -116,6 +127,7 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
   }
 
   for (const e of events) {
+    for (const mint of e.uncertainMints ?? []) taint(mint, 'ORDER_UNCERTAIN', e.signature)
     switch (e.kind) {
       case 'swap': {
         const proceeds = dispose(e, e.out, e.in, e.valuation)
@@ -175,7 +187,20 @@ export function buildLedger(input: LedgerEvent[], stablecoins: ReadonlySet<strin
         break
     }
   }
-  return { disposals, reviews, lots, undated, answered }
+  return { disposals, reviews, lots, undated, ties, answered }
+}
+
+const tie = (l: Pick<Lot, 'mint' | 'acquiredAt'>) => `${l.mint}:${lagosDate(l.acquiredAt)}`
+
+/** Whether selling `raw` of this now could use different purchases than the ones on record. */
+export function orderInDoubt(ledger: Ledger, mint: string, raw: bigint): boolean {
+  if (ledger.undated.has(mint)) return true
+  const lots = ledger.lots.get(mint) ?? []
+  if (lots.some((l) => ledger.ties.has(tie(l)))) return true
+  let left = raw
+  const at = lots.findIndex((l) => (left -= l.raw) <= 0n)
+  if (at < 0) return false
+  return lots.some((a, i) => i <= at && lots.some((b, j) => j !== i && (j > at || (j === at && left < 0n)) && (a.dayOnly || b.dayOnly) && tie(a) === tie(b)))
 }
 
 /** What the next `raw` units would cost if sold now, oldest first. Null when any of it is unknown. */

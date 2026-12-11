@@ -43,7 +43,7 @@ describe('worksheet', () => {
     const rows = lines.slice(at + 1, at + 4)
     const sum = rows.filter((r) => r[counted] === 'Yes').reduce((s, r) => s.add(r[ngn]!), new Decimal(0))
     expect(sum.toFixed(2)).toBe('17000.00')
-    expect(lines.find((l) => l[0] === 'Net (NGN)')![1]).toBe('17000.00')
+    expect(lines.find((l) => l[0] === 'Supported net result (NGN)')![1]).toBe('17000.00')
   })
   it('never prints zero for a missing rate, and counts what it left out', () => {
     const [, , weekend] = sheet(report(), data)

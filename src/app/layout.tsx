@@ -8,7 +8,7 @@ import { Mark, Motion, Nav } from '@/ui/motion.tsx'
 const body = Inter({ subsets: ['latin', 'latin-ext'], variable: '--font', display: 'swap' })
 const display = Bricolage_Grotesque({ subsets: ['latin', 'latin-ext'], variable: '--font-display', display: 'swap' })
 const site = process.env.NEXT_PUBLIC_SITE_URL || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000')
-const description = 'Review your 2026 Solana trades, preview what a sale could change, and export the records for your accountant.'
+const description = 'Review your 2026 Solana sales, see what’s missing, and download a naira worksheet for your accountant.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   openGraph: { title: 'See what you gained or lost on Solana, in naira', description, siteName: 'Offset', type: 'website' },
   twitter: { card: 'summary_large_image' },
 }
-export const viewport: Viewport = { themeColor: '#f1f3ea' }
+export const viewport: Viewport = { themeColor: '#0e120d' }
 
 export default function Root({ children }: { children: ReactNode }) {
   return (
@@ -39,7 +39,8 @@ export default function Root({ children }: { children: ReactNode }) {
               <p><b>Not tax advice.</b> Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.</p>
             </div>
             <nav aria-label="Offset">
-              <Link href="/method">Method and limits</Link>
+              <Link href="/#address">Try Offset</Link>
+              <Link href="/method">Methodology</Link>
               <Link href="/#faq">Questions</Link>
               <a href="https://github.com/TheWeirdDee/offset">Source code</a>
             </nav>

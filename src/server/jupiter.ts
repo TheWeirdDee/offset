@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { USDC } from '../lib/tokens.ts'
 import { getJson, Upstream } from './upstream.ts'
 import { checkInstructions, checkOutcome } from './guard.ts'
+import { issue } from './receipt.ts'
 import { rpc } from './rpc.ts'
 
 const Ix = z.object({ programId: z.string(), accounts: z.array(z.object({ pubkey: z.string(), isSigner: z.boolean(), isWritable: z.boolean() })), data: z.string() })
@@ -74,7 +75,7 @@ function assemble(b: Build, wallet: string, units: number): { wire: string; writ
 }
 
 export type Built =
-  | { state: 'ready'; tx: string; quote: Quote & { ok: true }; lastBlock: number; networkFeeLamports: string }
+  | { state: 'ready'; tx: string; receipt: string; quote: Quote & { ok: true }; lastBlock: number; networkFeeLamports: string }
   | { state: 'changed'; quote: Quote }
   | { state: 'fails'; why: 'sol' | 'other'; quote: Quote }
 
@@ -100,5 +101,6 @@ export async function buildSwap(a: { wallet: string; mint: string; raw: string; 
   const units = Math.min(1_400_000, Math.ceil(Number(trial.unitsConsumed) * 1.2) + 5000)
   const priceIx = build.computeBudgetInstructions.map((ix) => Buffer.from(ix.data, 'base64')).find((d) => d[0] === 3)
   const priority = priceIx ? (priceIx.readBigUInt64LE(1) * BigInt(units)) / 1_000_000n : 0n
-  return { state: 'ready', tx: assemble(build, a.wallet, units).wire, quote: q, lastBlock: build.blockhashWithMetadata.lastValidBlockHeight, networkFeeLamports: (5000n + priority).toString() }
+  const { wire } = assemble(build, a.wallet, units)
+  return { state: 'ready', tx: wire, receipt: issue(wire, { wallet: a.wallet, mint: a.mint, raw: a.raw, minOut: q.minOut }), quote: q, lastBlock: build.blockhashWithMetadata.lastValidBlockHeight, networkFeeLamports: (5000n + priority).toString() }
 }

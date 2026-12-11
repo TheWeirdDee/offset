@@ -1,0 +1,30 @@
+{
+  "fxOutage": {
+    "summary": "Gains\n₦604,320\nLosses\n−₦820,418\nNet result\n−₦216,098\n\n5 of 8 sales counted. See the 3 left out\n\n1 sale awaiting exchange-rate review.",
+    "alerts": [
+      ""
+    ],
+    "cacheDisclosure": false
+  },
+  "width320/": 0,
+  "width320/example": 0,
+  "quote": {
+    "status": 200,
+    "body": {
+      "ok": true,
+      "mint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "raw": "1500000000",
+      "out": "169967601",
+      "minOut": "168267925",
+      "impact": 0.0001686747668642919,
+      "slippageBps": 100,
+      "venues": [
+        "Raydium",
+        "Meteora DLMM Pro",
+        "Meteora DLMM",
+        "BisonFi"
+      ],
+      "at": 1796976664
+    }
+  }
+}

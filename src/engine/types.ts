@@ -6,6 +6,7 @@ export const SOL = 'So11111111111111111111111111111111111111112'
 export type Reason =
   | 'UNKNOWN_BASIS_INBOUND' // tokens arrived by transfer, so the cost is not on this wallet's record
   | 'MISSING_OPENING_LOTS' // sold more than the retrieved history shows being acquired
+  | 'ORDER_UNCERTAIN' // same-slot order across wallets could not be established
   | 'HISTORY_GAP' // the chain balance does not match the history we hold
   | 'EARLIER_UNRESOLVED' // an earlier unclassified movement may change which lots remain
   | 'ENTERED_FX' // a naira cost was typed in for a date with no official rate
@@ -17,7 +18,7 @@ export type Reason =
   | 'UNSUPPORTED_ACTIVITY' // LP, staking, bridge, or a program we do not recognise
 
 export type Valuation =
-  | { ok: true; usd: Decimal; source: string; observedAt: number; granularity: string; ref?: string }
+  | { ok: true; usd: Decimal; source: string; observedAt: number; granularity: string; ref?: string; /** what a second, independent CoinGecko price made the same trade worth */ other?: { usd: Decimal; source: string } }
   | { ok: false; reason: 'NO_PRICE'; detail: string }
 
 /** What the user said about tokens that left. A payment is a sale (circular 7.1, item 5); the others are not (7.2.2, 7.2.3, item 15). */
@@ -26,9 +27,9 @@ export type Answer = 'own' | 'gift' | 'payment'
 export type Amount = { mint: string; raw: bigint }
 
 /** A purchase the user typed in. costUsd is null when its naira amount can't be converted yet. */
-export type EnteredLot = { raw: bigint; acquiredAt: number; costUsd: Decimal | null; basis?: 'entered' | 'market' | 'reward' }
+export type EnteredLot = { raw: bigint; acquiredAt: number; costUsd: Decimal | null; basis?: 'entered' | 'market' | 'reward'; /** only the day is known */ dayOnly?: boolean }
 
-type Base = { signature: string; slot: number; /** position among same-slot events */ order: number; time: number }
+type Base = { signature: string; slot: number; /** position among same-slot events */ order: number; time: number; uncertainMints?: string[] }
 
 export type LedgerEvent = Base &
   (
@@ -51,6 +52,8 @@ export type Lot = {
   /** market: an estimate, CoinGecko's price on arrival. reward: the same price, but as the circular sets it (9.5(4)). */
   basis: 'swap' | 'entered' | 'market' | 'reward' | 'unknown'
   issue?: Reason
+  /** only the day is known, so it may be out of order with others from that day */
+  dayOnly?: boolean
   /** signatures of unexplained movements that cast doubt on this lot */
   doubts?: string[]
 }
@@ -74,7 +77,7 @@ export type Disposal = {
   issues: Reason[]
   /** how much of this sale has no supported cost */
   unresolvedRaw: bigint
-  /** a token of unknown purchase date was in the wallet, so FIFO might pick different lots */
+  /** a token of unknown purchase date or time was in the wallet, so FIFO might pick different lots */
   orderUncertain: boolean
 }
 

@@ -269,7 +269,7 @@
     "in": {
      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
      "raw": {
-      "$n": "202050000"
+      "$n": "201870000"
      }
     }
    }
@@ -359,7 +359,7 @@
     "out": {
      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
      "raw": {
-      "$n": "212430000"
+      "$n": "212540000"
      }
     },
     "in": {
@@ -454,7 +454,7 @@
     "in": {
      "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
      "raw": {
-      "$n": "23290000"
+      "$n": "23200000"
      }
     }
    }
@@ -517,9 +517,9 @@
   "example-5": {
    "ok": true,
    "usd": "136.8",
-   "source": "CoinGecko pool price",
-   "observedAt": 1768387740,
-   "granularity": "minute"
+   "source": "CoinGecko price, most liquid pool",
+   "observedAt": 1768387800,
+   "granularity": "one-minute candle"
   },
   "example-6": {
    "ok": true,
@@ -537,17 +537,17 @@
   },
   "example-9": {
    "ok": true,
-   "usd": "202.05",
-   "source": "CoinGecko pool price",
+   "usd": "201.87",
+   "source": "CoinGecko price, most liquid pool",
    "observedAt": 1778583600,
-   "granularity": "minute"
+   "granularity": "one-minute candle"
   },
   "example-10": {
    "ok": true,
    "usd": "34.51",
-   "source": "CoinGecko pool price",
-   "observedAt": 1781348100,
-   "granularity": "minute"
+   "source": "CoinGecko price, most liquid pool",
+   "observedAt": 1781348160,
+   "granularity": "one-minute candle"
   },
   "example-11": {
    "ok": true,
@@ -558,10 +558,10 @@
   },
   "example-12": {
    "ok": true,
-   "usd": "212.43",
-   "source": "CoinGecko pool price",
-   "observedAt": 1786446000,
-   "granularity": "minute"
+   "usd": "212.54",
+   "source": "CoinGecko price, most liquid pool",
+   "observedAt": 1786445820,
+   "granularity": "one-minute candle"
   },
   "example-14": {
    "ok": true,
@@ -572,10 +572,10 @@
   },
   "example-15": {
    "ok": true,
-   "usd": "23.29",
-   "source": "CoinGecko pool price",
+   "usd": "23.2",
+   "source": "CoinGecko price, most liquid pool",
    "observedAt": 1792494000,
-   "granularity": "minute"
+   "granularity": "one-minute candle"
   },
   "example-16": {
    "ok": true,
@@ -584,12 +584,28 @@
    "observedAt": 1794913200,
    "granularity": "nearest hour"
   },
+  "example-1": {
+   "ok": true,
+   "usd": "5998.711513699218",
+   "source": "CoinGecko price",
+   "observedAt": 1749553200,
+   "granularity": "nearest hour",
+   "ref": "usd-coin"
+  },
+  "example-7": {
+   "ok": true,
+   "usd": "155.996880148100178",
+   "source": "CoinGecko price, most liquid pool",
+   "observedAt": 1773140400,
+   "granularity": "one-minute candle",
+   "ref": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm"
+  },
   "example-13": {
    "ok": true,
    "usd": "9.4115748870557232",
-   "source": "CoinGecko pool price",
-   "observedAt": 1788864660,
-   "granularity": "minute",
+   "source": "CoinGecko price, most liquid pool",
+   "observedAt": 1788864720,
+   "granularity": "one-minute candle",
    "ref": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
   }
  },

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Classified } from '../src/engine/classify.ts'
 import { toEvents, type TxFact } from '../src/engine/history.ts'
 import { buildLedger } from '../src/engine/ledger.ts'
+import { buildReport } from '../src/engine/report.ts'
 import { mergeFacts } from '../src/engine/merge.ts'
 import { SOL } from '../src/engine/types.ts'
 import { toLots } from '../src/lib/entered.ts'
@@ -49,4 +50,19 @@ it('an estimate stays marked as one all the way to the sale', () => {
   const l = buildLedger(toEvents([got, sell], () => ({ ok: true, usd: new Decimal(150), source: '', observedAt: 0, granularity: '' }), entered), new Set(['USDC']))
   expect(l.disposals[0]!.lots[0]!.basis).toBe('market')
   expect(l.disposals[0]!.resultUsd!.toString()).toBe('110')
+})
+
+it('an estimate that turns a loss into a gain is counted apart from what is confirmed', () => {
+  const t = Date.UTC(2026, 5, 10) / 1000
+  const at = (f: TxFact): TxFact => ({ ...f, time: t })
+  const price = () => ({ ok: true as const, usd: new Decimal(100), source: '', observedAt: 0, granularity: '' })
+  const other = at(fact('loss', 1, { kind: 'swap', venue: 'x', solCost: 0n, out: { mint: B, raw: 10n }, in: { mint: 'USDC', raw: 10n } }))
+  const bought = at(fact('bought', 0, { kind: 'transfer_in', asset: { mint: B, raw: 10n }, fee: 0n }))
+  const cost = (key: string, paid: string, basis?: 'market') => ({ id: key, key, date: '2026-06-10', amount: '10', paid, currency: 'USD' as const, basis })
+  const entered = toLots([cost(`bought:${B}`, '130'), cost(`move:${A}`, '20', 'market')], new Map(), () => 0, t)
+  const l = buildLedger(toEvents([bought, other, at(got), at(sell)], price, entered), new Set(['USDC']))
+  const r = buildReport(l, new Map([['2026-06-10', { rate: new Decimal(1000) }]]), 2026, t + 86400 * 5)
+  expect(r.ngn.net.toString()).toBe('50000') // a gain, with the estimate
+  expect(r.ngn.net.sub(r.estimated.net).toString()).toBe('-30000') // a loss, without it
+  expect(r.coverage).toMatchObject({ counted: 2, entered: 1, estimated: 1 })
 })

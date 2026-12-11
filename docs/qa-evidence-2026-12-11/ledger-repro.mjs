@@ -1,0 +1,8 @@
+import {createRequire} from'node:module';import{mergeFacts}from'../../src/engine/merge.ts';import{toEvents}from'../../src/engine/history.ts';import{buildLedger}from'../../src/engine/ledger.ts';import{checkEntry,boughtAt,toLots}from'../../src/lib/entered.ts';import{restore}from'../../src/lib/backup.ts';
+const require=createRequire(new URL('../../package.json', import.meta.url));const{Decimal}=require('decimal.js');
+const buy=(signature,usd)=>({signature,slot:1,time:1770000000,accounts:[],decimals:{T:0,U:0},what:{kind:'swap',out:{mint:'U',raw:BigInt(usd)},in:{mint:'T',raw:1n},solCost:0n,venue:'fixture'}});
+const sale={signature:'sale',slot:2,time:1770000001,accounts:[],decimals:{T:0,U:0},what:{kind:'swap',out:{mint:'T',raw:1n},in:{mint:'U',raw:300n},solCost:0n,venue:'fixture'}};
+const a=[buy('a',100),sale],b=[buy('b',200)];
+for(const lists of [[a,b],[b,a]]){const f=mergeFacts(lists),e=toEvents(f,x=>({ok:true,usd:new Decimal(({a:100,b:200,sale:300})[x.signature]),source:'fixture',observedAt:x.time,granularity:'exact'}));const d=buildLedger(e,new Set(['U'])).disposals.find(x=>x.signature==='sale');console.log('Same-slot wallets root',lists[0][0].signature,'cost',d.costUsd?.toString() ?? 'excluded','gain',d.resultUsd?.toString() ?? 'excluded','uncertain',d.orderUncertain);}
+try { restore(JSON.stringify({offset:1,address:'w',entries:[{id:'x',key:'s:T',date:'2026-01-01',time:'99:99',amount:'1',paid:'1',currency:'USD'}],answers:{},linked:[]}), 'w'); throw new Error('Invalid time accepted') } catch (e) { console.log('Invalid backup rejected:', e.message) }
+const calendar=checkEntry({date:'2026-02-30',amount:'1',paid:'1',currency:'USD'}, {time:1790000000,left:new Decimal(2),decimals:0,symbol:'T'});console.log('Invalid calendar date accepted',calendar.ok);

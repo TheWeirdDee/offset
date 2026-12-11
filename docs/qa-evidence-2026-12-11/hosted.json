@@ -1,0 +1,46 @@
+[
+  {
+    "path": "/api/fx",
+    "status": 200
+  },
+  {
+    "base": "http://localhost:3199",
+    "result": "Gains\n₦604,320\nLosses\n−₦820,418\nNet result\n−₦216,098\n\n5 of 8 sales counted. See the 3 left out\n\n1 sale awaiting exchange-rate review."
+  },
+  {
+    "path": "/api/fx",
+    "status": 200
+  },
+  {
+    "path": "/api/worth",
+    "status": 200
+  },
+  {
+    "base": "http://localhost:3199",
+    "sell": "This is an example. The trades are made up. The prices are CoinGecko’s and the exchange rates are the Central Bank’s. Anything you add resets when you reload.\nUse my own wallet\n\nWhat a sale could change\n\nIf you sell something for less than you paid, that loss can reduce this year’s gains. Losses you don’t use carry forward, so there’s no need to rush. This is a preview, not advice to sell.\n\nTry a target\n\nOne holding is worth less than you paid. Offset needs real prices for it first.\n\nGet prices\nWIF\n1,500\nYou paid\n$212.54\nWorth now\n$170.53\nAvailable to trade against\n$2,297,652\n25%\nHalf\nAll\nPreview a sale\nJUP\n500\nYou paid\n$73.29\nWorth now\n$94.02\nAvailable to trade against\n$3,090,907\n25%\nHalf\nAll\nPreview a sale\nBONK\n7,000,000\nYou paid\nNot known\nWorth now\n$12.83\nAvailable to trade against\n$1,301,751\n\nOffset doesn’t know what all of this cost, so it can’t say what selling would change. Fill in what’s missing\n\nNaira here uses the Central Bank’s rate for 2026-12-10. The real figure will use the rate on the day you sell.\n\nSOL isn’t offered, because you need it to pay network fees.\n\nData by Coingecko API"
+  },
+  {
+    "path": "/api/fx",
+    "status": 200
+  },
+  {
+    "base": "https://offset-cyan.vercel.app",
+    "result": "Gains\n₦604,320\nLosses\n−₦820,418\nNet result\n−₦216,098\n\n5 of 8 sales counted. See the 3 left out\n\n1 sale awaiting exchange-rate review."
+  },
+  {
+    "path": "/api/fx",
+    "status": 200
+  },
+  {
+    "path": "/api/worth",
+    "status": 200
+  },
+  {
+    "base": "https://offset-cyan.vercel.app",
+    "sell": "This is an example. The trades are made up. The prices are CoinGecko’s and the exchange rates are the Central Bank’s.\nUse my own wallet\n\nWhat a sale could change\n\nIf you sell something for less than you paid, that loss can reduce this year’s gains. Losses you don’t use carry forward, so there’s no need to rush. This is a preview, not advice to sell.\n\nTry a target\n\nOne holding is worth less than you paid. Offset needs real prices for it first.\n\nGet prices\nWIF\n1,500\nYou paid\n$212.43\nWorth now\n$170.53\nAvailable to trade against\n$2,297,652\n25%\nHalf\nAll\nPreview a sale\nJUP\n500\nYou paid\n$73.29\nWorth now\n$94.02\nAvailable to trade against\n$3,101,352\n25%\nHalf\nAll\nPreview a sale\nBONK\n7,000,000\nYou paid\nNot known\nWorth now\n$12.83\nAvailable to trade against\n$1,301,751\n\nOffset doesn’t know what all of this cost, so it can’t say what selling would change. Fill in what’s missing\n\nNaira here uses the Central Bank’s rate for 2026-12-10. The real figure will use the rate on the day you sell.\n\nSOL isn’t offered, because you need it to pay network fees.\n\nData by Coingecko API"
+  },
+  {
+    "path": "/api/fx",
+    "status": 200
+  }
+]

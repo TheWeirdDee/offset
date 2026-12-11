@@ -1,9 +1,8 @@
 'use client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
 import { lagosDate } from '@/engine/fx.ts'
-import { daysLeft, day, moment, plural, REPORT_YEAR } from '@/lib/words.ts'
+import { day, moment, plural, REPORT_YEAR } from '@/lib/words.ts'
 import { Credit, Dollars, Empty, Naira } from '@/ui/bits.tsx'
 import { Wallets } from '@/ui/wallets.tsx'
 import { useReady } from '@/ui/workspace.tsx'
@@ -11,8 +10,6 @@ import { useReady } from '@/ui/workspace.tsx'
 export default function Result() {
   const w = useReady()
   const router = useRouter()
-  const [left, setLeft] = useState<number | null>(null)
-  useEffect(() => setLeft(daysLeft(Date.now() / 1000)), [])
   const { report, data, address } = w
   const c = report.coverage
   const gaps = report.rows.filter((r) => !r.stablecoin && r.issues.some((x) => x === 'UNKNOWN_BASIS_INBOUND' || x === 'EARLIER_UNRESOLVED' || x === 'ENTERED_FX') || (!r.stablecoin && !r.counted && r.lots.some((l) => l.issue === 'MISSING_OPENING_LOTS'))).length
@@ -23,6 +20,7 @@ export default function Result() {
       <h1>Your {REPORT_YEAR} on Solana</h1>
       {!w.fxOk && <p className="notice" role="alert">The Central Bank’s rates aren’t available right now, so naira results can’t be worked out. Dollar results are still right.</p>}
       {data.coingecko !== 'ok' && <p className="notice" role="alert">{data.coingecko.replace(/\.$/, '')}. Some trades couldn’t be priced, so they’re left out below.</p>}
+      {data.truncated && <p className="notice" role="alert"><b>This result is partial.</b> This wallet has more transactions than Offset reads, so older ones are missing. Sales that depend on them are left out.</p>}
       {data.unread > 0 && (
         <div className="notice" role="alert">
           <p><b>{plural(data.unread, 'transaction')} couldn’t be read.</b> Sales could be missing here, so don’t rely on this yet.</p>
@@ -68,13 +66,14 @@ export default function Result() {
             <div className="cover">
               <div className="bar" role="img" aria-label={`${c.counted} of ${c.disposals} sales counted`}><i style={{ width: `${(c.counted / c.disposals) * 100}%` }} /></div>
               <p><b>{c.counted} of {plural(c.disposals, 'sale')} counted.</b> {c.excluded > 0 && <Link href={`/w/${address}/trades?show=out`}>See the {c.excluded} left out</Link>}</p>
+              {c.disputed > 0 && <p className="notice"><b>{plural(c.disputed, 'counted sale')} has conflicting prices.</b> CoinGecko observations differ by more than 25%. Review those sales before relying on this total. <Link href={`/w/${address}/trades?show=disputed`}>Review prices</Link></p>}
               {c.awaitingFx > 0 && <p className="wait">{plural(c.awaitingFx, 'sale')} awaiting exchange-rate review.</p>}
               {c.orderUncertain > 0 && <p className="help">{plural(c.orderUncertain, 'counted sale')} could change once missing costs are filled in.</p>}
               {c.entered > 0 && <p className="help">{plural(c.entered, 'counted sale')} {c.entered === 1 ? 'uses' : 'use'} a cost entered by you.</p>}
-              {c.estimated > 0 && <p className="wait">{plural(c.estimated, 'counted sale')} {c.estimated === 1 ? 'uses' : 'use'} an estimated cost. That’s <Naira value={report.estimated.net} dp={0} /> of your net result.</p>}
+              {c.estimated > 0 && <p className="wait">{plural(c.estimated, 'counted sale')} {c.estimated === 1 ? 'uses' : 'use'} an estimated arrival value, not what was paid. Without {c.estimated === 1 ? 'it' : 'them'}, your net result is <Naira value={report.ngn.net.sub(report.estimated.net)} dp={0} />.</p>}
             </div>
           </section>
-          <p className="help">{w.linked.length ? `Estimate for ${w.linked.length + 1} Solana wallets.` : 'Estimate for one Solana wallet.'} These are realised results: what you gained or lost on things you actually sold, not your tax bill.</p>
+          <p className="help">{w.linked.length ? `Estimate for the ${w.linked.length + 1} wallets in this review.` : `Estimate for the wallet in this review.`} These are realised results: what you gained or lost on things you actually sold, not your tax bill.</p>
         </>
       )}
       </div>
@@ -83,7 +82,7 @@ export default function Result() {
           <h2>What you can do</h2>
           <ul>
             {(gaps > 0 || c.orderUncertain > 0) && <li><Link href={`/w/${address}/costs`}><b>Fill the gaps</b><span>{gaps > 0 ? `${plural(gaps, 'sale')} ${gaps === 1 ? 'needs' : 'need'} something only you know.` : `${plural(c.orderUncertain, 'sale')} could still change.`}</span></Link></li>}
-            <li><Link href={`/w/${address}/sell`}><b>See what a sale could change</b><span>{left ? `${plural(left, 'day')} left in ${REPORT_YEAR}. ` : ''}Preview selling something you hold.</span></Link></li>
+            <li><Link href={`/w/${address}/sell`}><b>See what a sale could change</b><span>A sale confirmed in {REPORT_YEAR} counts in this result. Unused losses carry forward.</span></Link></li>
             <li><Link href={`/w/${address}/export`}><b>Export for your accountant</b><span>A PDF and a spreadsheet, with every source.</span></Link></li>
           </ul>
         </section>
@@ -92,9 +91,8 @@ export default function Result() {
       {!w.example && <Wallets />}
       <section className="scope">
         <p>
-          Read {moment(data.importedAt)}: {plural(data.facts.length, 'transaction')}{data.earliest ? ` going back to ${day(data.earliest)}` : ''}.
+          {w.example ? `${plural(data.facts.length, 'illustrative transaction')}, dated ${day(data.earliest!)} to ${day(data.facts.at(-1)!.time)}. Each uses CoinGecko’s price for its own date.` : `Read ${moment(data.importedAt)}: ${plural(data.facts.length, 'transaction')}${data.earliest ? ` going back to ${day(data.earliest)}` : ''}.`}
           {data.fromCoinGecko > 0 && ` ${plural(data.fromCoinGecko, 'deposit')} would have been missed without CoinGecko.`}
-          {data.truncated && ' This wallet is very active, so older transactions were not read.'}
           {data.drops > 0 && ` ${plural(data.drops, 'deposit')} of tokens you never sold ${data.drops === 1 ? 'was' : 'were'} skipped.`}
         </p>
         <p className="actions">

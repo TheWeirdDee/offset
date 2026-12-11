@@ -61,7 +61,8 @@ export function AddressForm() {
       <p id="address-help" className={error ? 'error' : 'help'} role={error ? 'alert' : undefined}>
         {error || 'Read-only. No sign-up, and no wallet connection needed.'}
       </p>
-    </form>
+    <p className="help">Solana only. Reviews 2026 sales across up to five wallets, reading up to 3,000 recent transactions per wallet. Exchange trades, lending, liquidity pools and bridges need separate records.</p>
+      </form>
       <p className="actions">
         <Link className="button" href="/w/example">See an example first</Link>
         {wallets.slice(0, 3).map((w) => <button key={w.name} type="button" onClick={() => use(w)}><img src={w.icon} alt="" width={20} height={20} />Use {w.name}</button>)}

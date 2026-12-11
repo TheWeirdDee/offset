@@ -31,6 +31,6 @@ describe('the example', () => {
   it('never totals to zero naira when nothing could be counted', () => {
     const r = run({}, [{ ratedate: 'January-02-2026', weightedAvgRate: '1400' }])
     expect(r.coverage.counted).toBe(0)
-    expect(line(r, 'Net (NGN)')).toBe('Not known')
+    expect(line(r, 'Supported net result (NGN)')).toBe('Not known')
   })
 })

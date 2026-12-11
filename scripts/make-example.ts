@@ -1,6 +1,8 @@
-// Writes src/lib/example.json: made-up trades at real prices from CoinGecko. Usage: npm run make:example
+// Writes src/lib/example.json and src/lib/saved.json: made-up trades at real prices from CoinGecko. Usage: npm run make:example
 import { writeFileSync } from 'node:fs'
 import { Decimal } from 'decimal.js'
+import { CBN_API, parseCbn } from '../src/engine/fx.ts'
+import { worth } from '../src/server/coingecko.ts'
 import { price } from '../src/server/prices.ts'
 
 const SOL = 'So11111111111111111111111111111111111111112', USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'
@@ -48,6 +50,11 @@ for (const [i, [date, [what, sym, n]]] of plans.entries()) {
     console.log(date, what, n, sym, '$' + usd)
   }
 }
-// If the user calls the transfer a payment, it needs a price too.
-for (const f of facts as any[]) if (f.what.kind === 'transfer_out') valuations[f.signature] = (await price([{ signature: f.signature, time: f.time, legs: [{ mint: f.what.asset.mint, raw: f.what.asset.raw.$n, decimals: 5 }] }]))[0]
+// What moved in or out needs a price too, for an estimate or a payment.
+for (const f of facts as any[]) if (f.what.kind !== 'swap') valuations[f.signature] = (await price([{ signature: f.signature, time: f.time, legs: [{ mint: f.what.asset.mint, raw: f.what.asset.raw.$n, decimals: f.decimals[f.what.asset.mint] }] }]))[0]
 writeFileSync('src/lib/example.json', JSON.stringify({ facts, valuations, tokens: Object.fromEntries(Object.entries(T).map(([s, [m, name, decimals]]) => [m, { symbol: s, name, decimals }])) }, null, 1) + '\n')
+
+// The Central Bank's rates and CoinGecko's prices as they are now, dated. Used, and labelled, only when the live ones can't be reached.
+const rows = ((await (await fetch(CBN_API)).json()) as { ratedate: string; weightedAvgRate: string }[]).filter((r) => Number(r.ratedate.slice(-4)) >= 2024).map(({ ratedate, weightedAvgRate }) => ({ ratedate, weightedAvgRate }))
+parseCbn(rows)
+writeFileSync('src/lib/saved.json', JSON.stringify({ savedAt: Math.floor(Date.now() / 1000), rates: rows, prices: await worth(Object.values(T).map(([m]) => m)) }) + '\n')

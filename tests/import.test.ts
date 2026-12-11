@@ -1,6 +1,7 @@
 import { Decimal } from 'decimal.js'
 import { describe, expect, it } from 'vitest'
-import { tradeValue, windows } from '../src/lib/import.ts'
+import type { TxFact } from '../src/engine/history.ts'
+import { MAX_TX, runImport, tradeValue, windows, type Progress, type Source } from '../src/lib/import.ts'
 import { decode, encode } from '../src/lib/json.ts'
 
 describe('CoinGecko windows', () => {
@@ -28,3 +29,60 @@ describe('CoinGecko trade value', () => {
 })
 
 it('bigint survives JSON', () => expect(decode(encode({ a: [2n ** 70n], b: 1 }))).toEqual({ a: [2n ** 70n], b: 1 }))
+
+describe('reading a busy wallet', () => {
+  const name = (i: number) => `sig${i}`
+  const fact = (signature: string): TxFact => ({ signature, slot: 1e6 - Number(signature.slice(3)), time: 1_790_000_000, accounts: [], decimals: {}, what: { kind: 'ignore' } })
+  /** A wallet of n transactions, newest first, on a network that does what it is told. */
+  const wallet = (n: number, o: Partial<Source> = {}): Source & { asked: string[][] } => {
+    const asked: string[][] = []
+    return {
+      asked,
+      signatures: async (_a, before) => { const from = before ? Number(before.slice(3)) + 1 : 0; return Array.from({ length: Math.min(1000, n - from) }, (_, i) => ({ signature: name(from + i), slot: 1e6 - from - i, time: 1_790_000_000 })) },
+      walletPage: async () => ({ signatures: [], trades: [], tokens: {}, next: null }) as never,
+      facts: async (_a, list) => { asked.push(list); return { facts: list.map(fact), missing: [] } },
+      prices: async () => [],
+      ...o,
+    }
+  }
+  const go = (s: Source, prior?: Parameters<typeof runImport>[4], onRead?: (f: TxFact[]) => void, log: Progress[] = []) => runImport('W', s, 1_796_000_000, (p) => log.push(p), prior, onRead)
+
+  it('says so when there is more than it reads', async () => {
+    const r = await go(wallet(MAX_TX + 500))
+    expect(r.truncated).toBe(true)
+    expect(r.facts).toHaveLength(MAX_TX)
+  })
+  it('carries on from where it stopped, without asking again', async () => {
+    const src = wallet(100)
+    await go(src, { facts: Array.from({ length: 60 }, (_, i) => fact(name(i))), valuations: {} })
+    expect(new Set(src.asked.flat()).size).toBe(40)
+    expect(src.asked.flat()).not.toContain('sig0')
+  })
+  it('keeps what it read when the connection drops for good', async () => {
+    let calls = 0, kept: TxFact[] = []
+    const src = wallet(100, { facts: async (_a, list) => { if (++calls > 3) throw new Error('gone'); return { facts: list.map(fact), missing: [] } } })
+    const r = await go(src, undefined, (f) => (kept = f))
+    expect(kept).toHaveLength(30)
+    expect(r.unread).toBe(70) // counted, never hidden
+  })
+  it('asks again for a batch that failed once', async () => {
+    let calls = 0
+    const r = await go(wallet(100, { facts: async (_a, list) => { if (++calls === 2) throw new Error('busy'); return { facts: list.map(fact), missing: [] } } }))
+    expect(r.unread).toBe(0)
+    expect(r.facts).toHaveLength(100)
+  })
+  it('counts a transaction once when two CoinGecko windows both return it', async () => {
+    const r = await go(wallet(5, { walletPage: async () => ({ signatures: [{ signature: 'sig3', mint: 'M' }], trades: [], tokens: {}, next: null }) as never }))
+    expect(r.facts).toHaveLength(5)
+  })
+  it('never asks Solana more than two batches at once', async () => {
+    let open = 0, most = 0
+    await go(wallet(200, { facts: async (_a, list) => { most = Math.max(most, ++open); await new Promise((f) => setTimeout(f, 1)); open--; return { facts: list.map(fact), missing: [] } } }))
+    expect(most).toBeLessThanOrEqual(2)
+  })
+  it('says CoinGecko failed instead of passing the result off as whole', async () => {
+    const r = await go(wallet(5, { walletPage: async () => { throw new Error('CoinGecko is busy') } }))
+    expect(r.coingecko).toBe('CoinGecko is busy')
+    expect(r.facts).toHaveLength(5)
+  })
+})

@@ -2,21 +2,21 @@
 
 **See what you gained or lost on Solana in 2026, in naira.** Paste a wallet address, review your trades, preview what a sale could change, and hand your accountant a PDF or spreadsheet with a source behind every row. No sign-up.
 
-**[Try it: offset-cyan.vercel.app](https://offset-cyan.vercel.app)** or **[open the example](https://offset-cyan.vercel.app/example)**, which needs no wallet. Its trades are made up and labelled so; its prices are CoinGecko's and its rates the Central Bank's.
-
 Built for Nigerian Solana traders, for the Long Tail hackathon (CoinGecko × Superteam), Consumer Apps track.
+
+## Try it in 60 seconds
+
+1. Open **[the example](https://offset-cyan.vercel.app/example)**. It needs no wallet. Its trades are made up and labelled so; its prices are CoinGecko's and its rates the Central Bank's.
+2. Press **See the 3 left out** to see why some sales aren't counted, then **Gaps** to fill one in.
+3. Press **Export** and download the PDF.
+
+Then paste a Solana address at **[offset-cyan.vercel.app](https://offset-cyan.vercel.app)**. Reading is free and nothing is signed.
+
+## What the screens do
 
 | Result | Fill the gaps | Preview a sale |
 |---|---|---|
 | ![A year's gains and losses in naira](docs/result.png) | ![Offset asking where tokens went](docs/gaps.png) | ![What selling would change](docs/sell.png) |
-
-## Why
-
-Nigeria's tax guidelines say to work out each crypto gain in dollars, oldest purchase first, then convert it to naira at the Central Bank's rate on the day of sale. Doing it in naira from the start gives a different answer, because the naira moved too. Few people can work that out by hand from a wallet.
-
-A wallet usually can't support every sale. Tokens arrive from an exchange with no cost attached, and the Central Bank publishes no rate on weekends. Offset says "4 of 6 sales counted", lists what it left out, and gives the reason for each.
-
-## What it does
 
 - **Result.** Realised gains and losses for the year, counting only sales with a known cost, price and official rate.
 - **Sales.** Every sale, the purchases it used, and links to the transaction, price source and rate.
@@ -25,7 +25,46 @@ A wallet usually can't support every sale. Tokens arrive from an exchange with n
 - **Sell.** Pick something you hold and how much of it, get a live Jupiter quote, and see how selling would change your result. If you go ahead, your own wallet signs it.
 - **Export.** A PDF and a CSV whose rows add up to their totals.
 
-## How it fits together
+## Real evidence
+
+`npm run check:proof -- <address>` follows a real wallet from its transactions to the files, reads the totals back out of the CSV and the PDF, and repeats the run with CoinGecko switched off. Earlier local project evidence, reported on 10 December 2026 for two low-activity mainnet wallets (not independently repeated in this QA run):
+
+| | Wallet A | Wallet B |
+|---|---|---|
+| Transactions read / unread | 219 / 0 | 233 / 0 |
+| Time to finish | 56 s | 56 s |
+| Sales counted | 28 of 71 | 31 of 76 |
+| CSV rows and PDF match the app's total | Yes | Yes |
+| **Sales counted without CoinGecko** | **0** | **0** |
+
+They belong to strangers, so their addresses aren't published here.
+
+`npm run check:sale` drives the sale screens with a made-up wallet. It checks that the transaction reviewed is the one handed over for signing, and what happens on cancelling, an old price, a worse price, a refusal, a lost answer, a refresh and a confirmation. No real sale has been signed yet.
+
+## How Coingecko API is used
+
+Data by Coingecko API. Offset needs these, all called from the server:
+
+| Endpoint | What for |
+|---|---|
+| `/onchain/networks/solana/wallets/{address}/trades` | The dollar value of each past trade, at the moment it happened |
+| `/onchain/networks/solana/wallets/{address}/transfers` | Token deposits that never name the wallet, so a plain Solana history misses them |
+| `/onchain/wallets/{address}/balances` | What the wallet holds now, and what it's worth |
+| `/coins/{id}/market_chart/range` | Hourly prices for SOL and listed tokens |
+| `/onchain/networks/solana/tokens/{address}/ohlcv/minute` | Minute prices for long-tail tokens |
+| `/onchain/networks/solana/tokens/multi/{addresses}` | Names and decimals, and live prices for the example |
+
+The wallet endpoints accept at most 30 days at a time. Offset walks back in 30-day windows that share an edge, and drops repeats.
+
+Without it, most trades have no dollar value, deposits that never name the wallet go missing, and there's nothing to preview a sale with.
+
+## How Solana is used
+
+- **Reading.** Transactions come from RPC (`getSignaturesForAddress`, `getTransaction`, version 1 included). Balances recorded before and after each transaction show whether any are missing.
+- **Recognising trades.** Only plain swaps through a known exchange count. Lending, staking, liquidity and bridges are set aside for review.
+- **Selling.** `swap/v2/build` from Jupiter. Before your wallet is asked, Offset checks that the transaction is one swap and nothing else, test-runs it, and compares your balances before and after. If more than you chose would leave, less than the minimum would arrive, or anyone would gain a right over your tokens, it stops. Offset adds no fee and never holds keys or tokens.
+
+## Architecture and hosting
 
 ```mermaid
 flowchart LR
@@ -47,32 +86,23 @@ flowchart LR
 
 Offset's server only passes requests on, and keeps API keys out of the browser. The calculation is in `src/engine`, with no network access.
 
-Without CoinGecko, most trades have no dollar value, deposits that never name the wallet go missing, and there's nothing to preview a sale with.
+Vercel hosts the app. The long work happens in the browser, in batches of ten transactions, so no server request has to stay open for a whole import.
 
-## How Coingecko API is used
-
-Data by Coingecko API. Offset needs these, all called from the server:
-
-| Endpoint | What for |
+| Question | Answer |
 |---|---|
-| `/onchain/networks/solana/wallets/{address}/trades` | The dollar value of each past trade, at the moment it happened |
-| `/onchain/networks/solana/wallets/{address}/transfers` | Token deposits that never name the wallet, so a plain Solana history misses them |
-| `/onchain/wallets/{address}/balances` | What the wallet holds now, and what it's worth |
-| `/coins/{id}/market_chart/range` | Hourly prices for SOL and listed tokens |
-| `/onchain/networks/solana/tokens/{address}/ohlcv/minute` | Minute prices for long-tail tokens |
-| `/onchain/networks/solana/tokens/multi/{addresses}` | Names and decimals, and live prices for the example |
+| Where is progress kept? | In this browser (IndexedDB), every 100 transactions. Reopening carries on from there. |
+| Where do typed-in costs live? | In this browser. They survive a refresh and are gone if site data is cleared. The example's reset on reload. Answers copies can be downloaded and restored on Export. |
+| What if a batch fails? | It's asked for again, up to four times. What still can't be read is counted on the Result page. |
+| What if a wallet is too big? | Offset reads the newest 3,000 transactions, and the result says it's partial. |
+| What if CoinGecko is down? | Trades against a dollar stablecoin still work. The rest say no price was found. |
+| What if the Central Bank is down? | A dated saved Central Bank snapshot is labeled visibly. Missing rates stay out of the naira total; Retry exchange rates refreshes them. |
+| What limits cost? | Each visitor gets 400 requests a minute per server instance. An import runs two Solana batches and four CoinGecko requests at a time. |
 
-The wallet endpoints accept at most 30 days at a time. Offset walks back in 30-day windows that share an edge, and drops repeats.
+`tests/import.test.ts` covers interruption, failed batches, overlap, the cap and a CoinGecko outage.
 
-## How Solana is used
+## Setup and verification
 
-- **Reading.** Transactions come from RPC (`getSignaturesForAddress`, `getTransaction`, version 1 included). Balances recorded before and after each transaction show whether any are missing.
-- **Recognising trades.** Only plain swaps through a known exchange count. Lending, staking, liquidity and bridges are set aside for review.
-- **Selling.** `swap/v2/build` from Jupiter. Before your wallet is asked, Offset checks that the transaction is one swap and nothing else, test-runs it, and compares your balances before and after. If more than you chose would leave, less than the minimum would arrive, or anyone would gain a right over your tokens, it stops. Offset adds no fee and never holds keys or tokens.
-
-## Set up
-
-Needs Node 22 or newer. To look around without any keys, skip the `.env` step and open `/example`: results, gaps and exports all work. Live sale previews need the CoinGecko key only for what each holding is worth.
+Needs Node 22.18 or newer (the verification scripts use native TypeScript support). To look around without any keys, skip the `.env` step and open `/example`: results, gaps and exports all work. Live sale previews need the CoinGecko key only for what each holding is worth.
 
 ```
 npm install
@@ -91,9 +121,20 @@ npm test                             # calculation, import, export and sale safe
 npm run typecheck
 npm run check:fx                     # live Central Bank rates
 npm run check:import -- <address>    # read a whole wallet and compare balances with Solana
+npm run check:proof -- <address>     # compare one wallet across the app, CSV and PDF
+npm run check:sale                   # valid mocked transactions; app on port 3199
+npm run check:recovery               # backup/restore, invalid files, FX fallback and phone layouts
 ```
 
-## Method
+## Method, privacy and limits
+
+### Why this method
+
+Nigeria's tax guidelines say to work out each crypto gain in dollars, oldest purchase first, then convert it to naira at the Central Bank's rate on the day of sale. Doing it in naira from the start gives a different answer, because the naira moved too. Few people can work that out by hand from a wallet.
+
+A wallet usually can't support every sale. Tokens arrive from an exchange with no cost attached, and the Central Bank publishes no rate on weekends. Offset says "4 of 6 sales counted", lists what it left out, and gives the reason for each.
+
+### In short
 
 1. Cost and proceeds in US dollars, oldest purchase first (FIFO).
 2. The result converts to naira at the Central Bank's NFEM weighted average for the day of sale.
@@ -103,31 +144,57 @@ Prices, in order: the stablecoin side of the trade at $1, CoinGecko's record of 
 
 When tokens leave a wallet, Offset asks why. Your own wallet, staking and gifts aren't sales (sections 7.2.2 and 7.2.3, and table 7.1 item 15). Paying someone is (item 5). Until you answer, sales it could affect stay out.
 
-## Limits
+The [methodology page](https://offset-cyan.vercel.app/method) has the full rules, with the section of the guidelines behind each.
+
+### Limits
 
 - **Not tax advice, and not a tax return.** No accountant has reviewed the method yet.
 - Up to five Solana wallets together, for sales in 2026. Trades made on an exchange aren't seen.
 - The guidelines want prices from a source the Nigeria Revenue Service has approved. We found no published list as of 9 December 2026.
 - No official rate on weekends and holidays: those sales show dollars, say "Awaiting exchange-rate review", and stay out of the naira total.
-- Reads up to 3,000 transactions, and says so when there are more.
 - Network fees aren't added to costs, because the guidelines don't say how to treat them.
 
-## Next
+### Privacy
+
+Nothing is stored on a server. Wallet data and costs you type in stay in your browser. Your address goes to Solana and CoinGecko, and to Jupiter if you preview a sale. Wallet pages aren't indexed.
+
+### After 31 December 2026
+
+The hackathon's CoinGecko access ends then. After that, set `COINGECKO_API_KEY` to a key on a paid plan. Without one, trades against a dollar stablecoin still work, and the rest say no price was found.
+
+## Roadmap and sources
 
 - Read an exchange's downloaded order history, so those costs don't have to be typed.
 - A year picker, once there's a 2027 to pick. Purchases from earlier years already count.
 - An accountant's review of the method.
 
-## Privacy
-
-Nothing is stored on a server. Wallet data and costs you type in stay in your browser. Your address goes to Solana and CoinGecko, and to Jupiter if you preview a sale. Wallet pages aren't indexed.
-
-## After 31 December 2026
-
-The hackathon's CoinGecko access ends then. After that, set `COINGECKO_API_KEY` to a key on a paid plan. Without one, trades against a dollar stablecoin still work, and the rest say no price was found.
-
-## Sources
-
 - [NRS Information Circular 2026/21, Guidelines on the Taxation of Virtual Assets](https://nrs.gov.ng/uploads/Guidelines_on_taxation_of_Virtual_Assets_31_7_26_7cd2ef8dab.pdf), sections 9.1 to 9.4
 - [Central Bank of Nigeria exchange rates](https://www.cbn.gov.ng/rates/ExchRateByCurrency.html)
 - [CoinGecko API](https://www.coingecko.com/en/api/) and [Jupiter](https://developers.jup.ag)
+
+## Reliability and public demonstration evidence
+
+- Transactions in different wallets sharing a slot can have ambiguous FIFO order. Affected costs are left out and labeled for review until reliable order can be established; changing the primary wallet cannot turn that order into a confirmed gain.
+- Sales compare existing delegate addresses, allowances and close authorities, as well as token balances. Token-2022 accounts with extensions are refused until those extensions can be checked safely.
+- Export contains a restorable answers JSON file, with deposit and quantity validation before any answers are replaced. Keep this file private. Marked rewards are included in a separate income appendix and are excluded from the disposal net result.
+- The server uses a shared 48-second request deadline and shorter bounded upstream retries inside 60-second endpoints. Missing data stays unknown; a failed request is not a zero value.
+- Request cost is bounded in weighted points, not guaranteed in dollars. Set the shared Redis quota configuration above for deployments with multiple instances, and align `DAILY_POINTS` with your actual CoinGecko/Jupiter plan. The free hackathon key expiry is not a production funding plan.
+- The [QA audit](docs/qa-audit-2026-12-11.md) and [remediation record](docs/qa-remediation-2026-12-11.md) distinguish mocked verification from real execution. A published three-minute video and unaided user observations remain separate evidence tasks; no mainnet sale is implied by the browser tests.
+
+## Release verification
+
+`/api/release` reports the commit captured at build time and whether the local source was dirty. Vercel builds use `VERCEL_GIT_COMMIT_SHA`. Compare this endpoint with the pushed commit before claiming hosted parity. Local mocked browser checks do not prove a production sale.
+
+## Public-chain reproduction
+
+For a read-only smoke test without owning a wallet, use the address published in [Datawallet's public wallet overview](https://www.datawallet.com/crypto/who-is-ansem):
+
+```sh
+npm run check:public -- GV6UUmNxz2RpKxmNAPadYKb7uQpszwqQAu3qLJxVdC52
+```
+
+This is a third-party public address, not an Offset customer, endorsement, or a wallet we control. No ownership attribution is needed for the check. It deliberately reads at most 40 transactions, selects recent CoinGecko trade signatures when available, and uses at most four CoinGecko wallet-page requests. Older windows, pagination and repair history are omitted. It is always labeled partial and uses the bundled, dated Central Bank snapshot. Do not use it as a complete financial worksheet.
+
+On 11 December 2026 it read 40 transactions, found 40 disposals, excluded all 40 for unresolved history/costs, and reported 12 additional unread transactions. CoinGecko requests succeeded. CSV reconciliation and PDF creation passed. Zero supported sales is not proof of zero gain. The synthetic example and recovery suite demonstrate legitimate cost-entry effects without inventing receipts for a stranger. Raw public-wallet exports stay outside the repository.
+
+The [three-minute recording plan](docs/demo-recording-plan.md) is ready. A published video URL has not been supplied; the README does not pretend there is one.

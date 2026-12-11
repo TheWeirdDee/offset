@@ -95,7 +95,7 @@ const PLATES: Record<Plate, Draw> = {
     }
   },
   ground(x, w, h) {
-    x.fillStyle = fade(x, [0, 0], [w, h], one, 0.1, 0.5, 0.95)
+    x.fillStyle = fade(x, [0, 0], [w, h], one, 0, 0.12, 0.6)
     x.fillRect(0, 0, w, h)
   },
 }
@@ -174,7 +174,7 @@ export function Halftone({ plate, ink, ink2 = ink, cell = 7, drift = 1, data = N
       if (t - last > 33) draw((last = t)) // 30 a second is plenty for ink
       frame = seen && !still ? requestAnimationFrame(loop) : 0
     }
-    const scale = () => Math.min(devicePixelRatio || 1, 2)
+    const scale = () => Math.min(devicePixelRatio || 1, 1.5)
     const fit = () => {
       const { clientWidth: w, clientHeight: h } = canvas
       if (!w || !h) return

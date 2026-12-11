@@ -1,7 +1,11 @@
 import { Decimal } from 'decimal.js'
-import type { Disposal, Reason } from './types.ts'
+import type { Disposal, Reason, Valuation } from './types.ts'
 import type { Ledger } from './ledger.ts'
 import { fxFor, lagosDate, type Fx, type FxTable } from './fx.ts'
+
+/** Two independent prices further apart than this are worth a person's attention. */
+export const APART = 1.25
+export const disputed = (v: Valuation): boolean => v.ok && !!v.other && Decimal.max(v.usd, v.other.usd).gt(Decimal.min(v.usd, v.other.usd).mul(APART))
 
 export type Row = Disposal & { fx: Fx; resultNgn: Decimal | null; counted: boolean; excludedFor: Reason[] }
 export type Sum = { gains: Decimal; losses: Decimal; net: Decimal }
@@ -23,6 +27,8 @@ export type Report = {
     awaitingFx: number
     /** counted, but missing history could change which lots were sold */
     orderUncertain: number
+    /** counted, though CoinGecko's own prices disagree about it */
+    disputed: number
     /** counted, using a cost the user gave */
     entered: number
     /** counted, using a market price as the cost */
@@ -70,6 +76,7 @@ export function buildReport(ledger: Ledger, fx: FxTable, year: number, now: numb
       disposals: trades.length, counted: counted.length, excluded: trades.length - counted.length,
       awaitingFx: trades.filter((r) => r.resultUsd !== null && !r.fx.ok).length,
       orderUncertain: counted.filter((r) => r.orderUncertain).length,
+      disputed: counted.filter((r) => disputed(r.valuation)).length,
       entered: counted.filter((r) => r.lots.some((l) => l.basis === 'entered' || l.basis === 'reward')).length,
       estimated: guesses.length,
       stablecoin: rows.length - trades.length, answered: ledger.answered, reasons,

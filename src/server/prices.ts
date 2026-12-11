@@ -4,7 +4,7 @@ import { coinHistory, minuteClose, tokenInfo, type Observation } from './coingec
 import { pool, Upstream } from './upstream.ts'
 
 export type PriceAsk = { signature: string; time: number; legs: { mint: string; raw: string; decimals: number }[] }
-export type WireValuation = { ok: true; usd: string; source: string; observedAt: number; granularity: string; ref?: string } | { ok: false; reason: 'NO_PRICE'; detail: string }
+export type WireValuation = { ok: true; usd: string; source: string; observedAt: number; granularity: string; ref?: string; other?: { usd: string; source: string } } | { ok: false; reason: 'NO_PRICE'; detail: string }
 
 /** A price further than this from the trade is not used. */
 const HOUR_LIMIT = 3600
@@ -32,7 +32,7 @@ async function one(ask: PriceAsk): Promise<WireValuation> {
       if (e instanceof Upstream && e.code === 'BAD') return null
       throw e
     })
-    if (m && ask.time - m.at <= MINUTE_LIMIT) return found(leg, m, 'CoinGecko pool price', 'minute', leg.mint)
+    if (m && ask.time - m.at <= MINUTE_LIMIT) return found(leg, m, 'CoinGecko price, most liquid pool', 'one-minute candle', leg.mint)
     const coinId = (await tokenInfo([leg.mint]))[leg.mint]?.coinId
     const o = coinId ? await hourly(coinId, ask.time) : null
     if (o) return found(leg, o, 'CoinGecko price', 'nearest hour', coinId)

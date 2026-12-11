@@ -94,7 +94,7 @@ export function coinHistory(coinId: string, time: number): Promise<Observation[]
   if (hit && now - hit.made < 1800) return hit.list
   const from = block * 60 * 86400 - 7200
   const to = Math.min(from + 60 * 86400 + 14400, now)
-  const list = cg(`/coins/${encodeURIComponent(coinId)}/market_chart/range?vs_currency=usd&from=${from}&to=${to}`, Range).then((r) => r.prices.map(([t, price]) => ({ at: Math.floor(t / 1000), price })))
+  const list = cg(`/coins/${encodeURIComponent(coinId)}/market_chart/range?vs_currency=usd&from=${from}&to=${to}`, Range).then((r) => r.prices.filter(([, price]) => usable(price)).map(([t, price]) => ({ at: Math.floor(t / 1000), price })))
   list.catch(() => rangeCache.delete(id))
   if (rangeCache.size > 300) rangeCache.clear()
   rangeCache.set(id, { made: now, list })
@@ -102,11 +102,16 @@ export function coinHistory(coinId: string, time: number): Promise<Observation[]
 }
 
 const Ohlcv = z.object({ data: z.object({ attributes: z.object({ ohlcv_list: z.array(z.array(z.number())) }) }) })
-/** Close of the last minute candle at or before `time`. */
+const usable = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0
+/**
+ * Close of the last one-minute candle that had finished by `time`. A candle is stamped with the minute it
+ * starts, so the one containing the trade closes after it, and may even have been set by it.
+ * CoinGecko takes these from the token's most liquid pool, which may not be the one traded in.
+ */
 export async function minuteClose(mint: string, time: number): Promise<Observation | null> {
-  const r = await cg(`/onchain/networks/solana/tokens/${mint}/ohlcv/minute?before_timestamp=${time}&limit=1&currency=usd`, Ohlcv)
-  const c = r.data.attributes.ohlcv_list[0]
-  return c && c[4] ? { at: c[0]!, price: c[4] } : null
+  const r = await cg(`/onchain/networks/solana/tokens/${mint}/ohlcv/minute?before_timestamp=${time}&limit=3&currency=usd`, Ohlcv)
+  const done = r.data.attributes.ohlcv_list.filter((c) => usable(c[0]) && c[0] + 60 <= time && usable(c[4])).sort((a, b) => b[0]! - a[0]!)[0]
+  return done ? { at: done[0]! + 60, price: done[4]! } : null
 }
 
 const Worth = z.object({ data: z.array(z.object({ attributes: z.object({ address: z.string(), price_usd: z.string().nullish(), total_reserve_in_usd: z.string().nullish() }) })) })

@@ -33,7 +33,7 @@ export function checkInstructions(list: Ix[], wallet: string): string | null {
 }
 
 export type RawAccount = { lamports: number | bigint; owner: string; data: [string, string] | string } | null
-type Tok = { mint: string; owner: string; amount: bigint; delegate: boolean; closer: boolean }
+type Tok = { mint: string; owner: string; amount: bigint; delegate: string | null; allowance: bigint; closer: string | null; state: number; extended: boolean }
 
 const ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
 function base58(b: Uint8Array): string {
@@ -53,7 +53,7 @@ function token(a: RawAccount): Tok | null {
   if (!a || !TOKEN_PROGRAMS.has(a.owner)) return null
   const d = bytesOf(a)
   if (d.length < 165) return null
-  return { mint: base58(d.subarray(0, 32)), owner: base58(d.subarray(32, 64)), amount: d.readBigUInt64LE(64), delegate: d.readUInt32LE(72) !== 0, closer: d.readUInt32LE(129) !== 0 }
+  return { mint: base58(d.subarray(0, 32)), owner: base58(d.subarray(32, 64)), amount: d.readBigUInt64LE(64), delegate: d.readUInt32LE(72) ? base58(d.subarray(76, 108)) : null, allowance: d.readBigUInt64LE(121), closer: d.readUInt32LE(129) ? base58(d.subarray(133, 165)) : null, state: d[108]!, extended: a.owner === 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb' && d.length > 165 }
 }
 
 /**
@@ -79,10 +79,15 @@ export function checkOutcome(p: { wallet: string; mint: string; raw: bigint; min
     const was = a?.owner === p.wallet ? a : null
     const is = b?.owner === p.wallet ? b : null
     if (!was && !is) continue
+    if (was && post && (!b || b.owner !== p.wallet)) return 'This sale would change who controls a token account'
+    if (was && is && was.state !== is.state) return 'This sale would change the token account state'
+    if (was?.extended || is?.extended) return 'This token uses Token-2022 extensions Offset cannot safely check yet'
+    if (was && is && pre?.owner !== post?.owner) return 'This sale would change a token account program'
+    if (was && is && was.owner !== is.owner) return 'This sale would change a token account owner'
     const change = (is?.amount ?? 0n) - (was?.amount ?? 0n)
     const mint = (was ?? is)!.mint
     if (was && is && was.mint !== is.mint) return 'This sale would change one of your token accounts'
-    if (is && ((is.delegate && !was?.delegate) || (is.closer && !was?.closer))) return 'This sale would let someone else move your tokens'
+    if (is && ((is.delegate !== null && is.delegate !== was?.delegate) || is.allowance > (was?.allowance ?? 0n) || (is.closer !== null && is.closer !== was?.closer))) return 'This sale would let someone else move your tokens'
     if (mint === USDC) got += change
     else if (mint === p.mint) sold -= change
     else if (change < 0n && mint !== SOL) return 'This sale would take a token you did not choose'

@@ -6,6 +6,9 @@ import { toEvents } from '@/engine/history.ts'
 import { buildLedger, type Ledger } from '@/engine/ledger.ts'
 import { assertReport, buildReport, type Report } from '@/engine/report.ts'
 import { api, ApiError, source } from '@/lib/api.ts'
+import { validateBackup, type Backup } from '@/lib/backup.ts'
+import { fxResponse } from '@/lib/fx-response.ts'
+import { SAVED_AT, savedRates } from '@/lib/saved.ts'
 import { toLots, type Entry } from '@/lib/entered.ts'
 import { combine, revive, runImport, type Imported, type Progress } from '@/lib/import.ts'
 import { STABLECOINS, type Tokens } from '@/lib/tokens.ts'
@@ -30,6 +33,13 @@ type Value = Status & {
   unlink: (a: string) => void
   refresh: () => Promise<void>
   forget: () => Promise<void>
+  /** this browser wouldn't keep something, so it goes when the page does */
+  unsaved: boolean
+  /** set when the Central Bank couldn't be reached: the day its rates were saved */
+  retryFx: () => Promise<void>
+  fxRetrievedAt: number | null
+  fxSaved: number | null
+  restore: (b: Backup) => Promise<void>
   decimals: (mint: string) => number
 }
 const Ctx = createContext<Value | null>(null)
@@ -54,6 +64,10 @@ export function Workspace({ address, children }: { address: string; children: Re
   const [progress, setProgress] = useState<Progress | null>(null)
   const [error, setError] = useState<string | null>(null)
   const running = useRef(false)
+  const [unsaved, setUnsaved] = useState(false)
+  const [fxRetrievedAt, setFxRetrievedAt] = useState<number | null>(null)
+  const [fxSaved, setFxSaved] = useState<number | null>(null)
+  const keep = useCallback((key: string, value: unknown) => set(key, value).catch(() => setUnsaved(true)), [])
   const linkKey = `offset:linked:${address}`
   const entryKey = `offset:costs:${address}`
   const answerKey = `offset:answers:${address}`
@@ -63,6 +77,7 @@ export function Workspace({ address, children }: { address: string; children: Re
     async (wallets: string[], prior: Record<string, Imported> = {}) => {
       if (running.current) return
       running.current = true
+      const loaded = { ...prior }
       setError(null)
       for (const wallet of wallets) {
         const partKey = `offset:part2:${wallet}`
@@ -78,7 +93,8 @@ export function Workspace({ address, children }: { address: string; children: Re
           })
           const names = Object.entries(got.tokens).filter(([, t]) => !t.symbol).map(([m]) => m).slice(0, 270)
           for (let i = 0; i < names.length; i += 90) Object.assign(got.tokens, await api<Tokens>('/api/tokens', names.slice(i, i + 90)).catch(() => ({})))
-          await set(`offset:import:${wallet}`, got).catch(() => {}) // private windows can't store it, and don't need to
+          loaded[wallet] = got
+          await keep(`offset:import:${wallet}`, got)
           del(partKey).catch(() => {})
           setParts((all) => ({ ...all, [wallet]: got }))
           setFailed((all) => all.filter((a) => a !== wallet))
@@ -92,14 +108,33 @@ export function Workspace({ address, children }: { address: string; children: Re
       }
       running.current = false
       setProgress(null)
+      return loaded
     },
-    [address],
+    [address, keep],
   )
+
+  const retryFx = useCallback(async () => {
+    try {
+      const rates = fxResponse(await api<unknown>('/api/fx'))
+      setFx(rates.table)
+      setFxRetrievedAt(rates.savedAt)
+      setFxSaved(rates.stale ? rates.savedAt : null)
+    } catch { setFxSaved(value => value ?? SAVED_AT) }
+  }, [])
 
   useEffect(() => {
     let live = true
-    // No rates is survivable: dollar results still show, and naira says it is waiting.
-    api<unknown>('/api/fx').then((r) => live && setFx(parseCbn(r))).catch(() => live && setFx(new Map()))
+    // Rates for past days don't change, so a saved copy of them is right too. Later days say they're waiting.
+    api<unknown>('/api/fx').then((r) => {
+      if (!live) return
+      const rates = fxResponse(r)
+      setFx(rates.table); setFxRetrievedAt(rates.savedAt); setFxSaved(rates.stale ? rates.savedAt : null)
+    }).catch(() => {
+      if (!live) return
+      setFx(savedRates())
+      setFxSaved(SAVED_AT)
+      setFxRetrievedAt(SAVED_AT)
+    })
     ;(async () => {
       if (example) {
         // Nothing about the example is kept: every visit starts the same.
@@ -115,8 +150,9 @@ export function Workspace({ address, children }: { address: string; children: Re
       const have = saved.filter((x) => x?.version === 2) as Imported[]
       setLinked(others)
       setParts(Object.fromEntries(have.map((x) => [x.address, x])))
-      const need = [address, ...others].filter((a) => !have.some((x) => x.address === a))
-      if (need.length) load(need)
+      // Readings made before limits were recorded can't say what they missed, so they're brought up to date.
+      const need = [address, ...others].filter((a) => !have.some((x) => x.address === a && x.limits))
+      if (need.length) load(need, Object.fromEntries(have.map((x) => [x.address, x])))
     })()
     return () => {
       live = false
@@ -126,16 +162,16 @@ export function Workspace({ address, children }: { address: string; children: Re
   const saveEntries = useCallback(
     (e: Entry[]) => {
       setEntries(e)
-      if (!example) set(entryKey, e).catch(() => {})
+      if (!example) keep(entryKey, e)
     },
-    [entryKey, example],
+    [entryKey, example, keep],
   )
   const saveAnswers = useCallback(
     (a: Record<string, Answer>) => {
       setAnswers(a)
-      if (!example) set(answerKey, a).catch(() => {})
+      if (!example) keep(answerKey, a)
     },
-    [answerKey, example],
+    [answerKey, example, keep],
   )
   const forget = useCallback(async () => {
     const imports = [address, ...linked].flatMap((a) => [`offset:import:${a}`, `offset:part2:${a}`])
@@ -143,15 +179,27 @@ export function Workspace({ address, children }: { address: string; children: Re
   }, [address, linked, linkKey, entryKey, answerKey])
   const relink = (list: string[]) => {
     setLinked(list)
-    set(linkKey, list).catch(() => {})
+    keep(linkKey, list)
   }
   const link = (a: string) => {
     relink([...linked, a])
-    get<Imported>(`offset:import:${a}`).catch(() => undefined).then((had) => (had?.version === 2 ? setParts((all) => ({ ...all, [a]: had })) : load([a])))
+    get<Imported>(`offset:import:${a}`).catch(() => undefined).then((had) => { if (had?.version === 2) setParts((all) => ({ ...all, [a]: had })); else void load([a]) })
   }
   const unlink = (a: string) => {
     relink(linked.filter((x) => x !== a))
     setFailed((all) => all.filter((x) => x !== a))
+  }
+  const restore = async (b: Backup) => {
+    if (running.current) throw new Error('Wait for the wallet reading to finish, then restore again.')
+    const need = example ? [] : b.linked.filter(a => !parts[a])
+    const known = need.length ? await load(need, parts) : parts
+    const wallets = example ? [address] : [address, ...b.linked]
+    if (!known || wallets.some(a => !known[a])) throw new Error('One of the saved wallets could not be read. Existing answers were kept. Try again.')
+    const imported = combine(wallets.map(a => known[a]!))
+    validateBackup(b, imported)
+    saveEntries(b.entries)
+    saveAnswers(b.answers)
+    if (!example) relink(b.linked)
   }
   const decimals = useCallback((mint: string) => data?.tokens[mint]?.decimals ?? 0, [data])
 
@@ -179,12 +227,12 @@ export function Workspace({ address, children }: { address: string; children: Re
         if (!own) return
         const next = { ...own, valuations: { ...own.valuations, ...Object.fromEntries(asks.map((a, i) => [a.signature, got[i]!])) } }
         setParts((all) => ({ ...all, [address]: next }))
-        set(`offset:import:${address}`, next).catch(() => {})
+        keep(`offset:import:${address}`, next)
       })
     return () => {
       live = false
     }
-  }, [data, answers, example, parts, address])
+  }, [data, answers, example, parts, address, keep])
 
   const status: Status =
     data && fx && computed
@@ -195,5 +243,5 @@ export function Workspace({ address, children }: { address: string; children: Re
           ? { state: 'importing', progress }
           : { state: 'checking' }
 
-  return <Ctx value={{ ...status, address, example, entries, saveEntries, answers, saveAnswers, decimals, forget, linked, failed, link, unlink, refresh: () => (example ? Promise.resolve() : load([address, ...linked], parts)) }}>{children}</Ctx>
+  return <Ctx value={{ ...status, address, example, entries, saveEntries, answers, saveAnswers, decimals, forget, unsaved, fxSaved, fxRetrievedAt, retryFx, restore, linked, failed, link, unlink, refresh: () => (example ? Promise.resolve() : load([address, ...linked], parts).then(() => {})) }}>{children}</Ctx>
 }

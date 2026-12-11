@@ -180,7 +180,7 @@ function DepositCard({ d }: { d: Deposit }) {
                 <span>
                   <b>{e.amount} {name}</b>
                   <small>{e.basis ? 'Arrived' : 'Bought'} {day(noonLagos(e.date))}{e.basis ? ', worth' : ' for'} {e.currency === 'USD' ? '$' : '₦'}{Number(e.paid).toLocaleString('en', { maximumFractionDigits: 2 })}</small>
-                  <small><em>{e.basis === 'market' ? 'Estimated: market price that day' : e.basis === 'reward' ? 'Reward, at its value that day' : 'Entered by you'}</em></small>
+                  <small><em>{e.basis === 'market' ? 'Estimated arrival value' : e.basis === 'reward' ? 'Reward, at its value that day' : 'Entered by you'}</em></small>
                   {waiting && <small className="wait">{AWAITING}. Enter it in dollars to use it now.</small>}
                 </span>
                 <span className="actions">

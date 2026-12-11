@@ -1,0 +1,151 @@
+Offset
+Estimated disposal worksheet, 2026. For accountant review.
+Wallet
+EXAMPLE. The trades in this file are made up.
+Reporting period
+1 January 2026 to 31 December 2026, Lagos time
+Data through
+2026-11-17 12:00 Lagos time, illustrative trades
+Made
+2026-12-11 09:06 Lagos time
+History found from
+2025-06-10
+Sales found
+8
+Sales in the naira total
+5
+Sales left out
+3
+Left out, awaiting exchange-rate review
+1
+Counted, using a cost entered by you
+0
+Transfers out explained by you
+0
+Counted, but provisional: purchase order may change
+0
+Gains (NGN)
+604,320.36
+Losses (NGN)
+-820,418.18
+Supported net result (NGN)
+-216,097.82
+An estimate for an accountant to review. Not tax advice and not a tax return. It covers only the wallets listed above.
+Each gain or loss is worked out in US dollars, oldest purchase first (FIFO), then converted to naira at the Central Bank of Nigeria NFEM weighted average for the date of sale. Source: NRS Information Circular
+2026/21, sections 9.1 to 9.4.
+The circular says prices must come from a source approved by NRS. We found no published list of approved sources as of 9 December 2026, so CoinGecko prices are unconfirmed.
+Where CoinGecko has a record of the trade itself, that is used. Otherwise its SOL price for the nearest hour, then the close of the last one-minute candle finished before the trade, taken from the token's most liquid
+pool, which may not be the one traded in, then its price for the nearest hour. Each row says which, and when.
+Where a purchase was entered by date alone, it is taken as midday in Lagos. If another purchase of the same token was made that day, the order is uncertain and the sale is marked provisional.
+Where the Central Bank published no rate, the naira result is left out. No nearby rate is used in its place.
+Tokens sent to your own wallet, sent as a gift or staked are not treated as sales (sections 7.2.2 and 7.2.3, and table 7.1 item 15). Paying someone in tokens is (item 5). Offset takes your word for which it was.
+Where no more than 1 part in 10,000 of a sale has no known cost, that part is treated as costing nothing, which can only overstate the gain.
+A cost marked ESTIMATE is the market price when the tokens arrived, not what was paid. A reward is costed at its market price on arrival (section 9.5(4)), and that value is also income for the year it arrived.
+Nobody has reviewed this method yet.
+Data by Coingecko API. Exchange rates: Central Bank of Nigeria. Not tax advice.
+Page 1 of 2
+
+Sold
+Token
+Quantity
+Proceeds USD
+Cost USD
+Result USD
+NGN per USD
+Result NGN
+In total Cost and notes
+Transaction
+2026-01-14 12:00
+JUP
+600.00
+136.80
+259.42
+-122.62
+1,420.04
+-174,132.10
+Yes
+Acquired 2025-07-08.
+example-...
+2026-04-15 12:00
+BONK
+12,000,000.00
+70.91
+279.22
+-208.31
+1,343.74
+-279,920.04
+Yes
+Acquired 2025-09-16.
+example-...
+2026-05-12 12:00
+WIF
+900.00
+201.87
+Not known
+Not known
+1,375.62
+Not known
+No
+Acquired not known. Cost not known;
+Cost not known for 900 of this sale
+example-...
+2026-06-13 12:00
+JUP
+200.00
+34.51
+86.48
+-51.96
+Awaiting
+Awaiting review
+No
+Acquired 2025-07-08. Awaiting
+exchange-rate review
+example-...
+2026-07-15 12:00
+SOL
+2.00
+154.62
+329.00
+-174.38
+1,382.18
+-241,032.17
+Yes
+Acquired 2025-06-11.
+example-...
+2026-10-14 12:00
+JUP
+2,500.00
+819.96
+366.47
+453.49
+1,332.59
+604,320.36
+Yes
+Acquired 2026-02-10.
+example-...
+2026-10-20 12:00
+BONK
+8,000,000.00
+23.20
+Not known
+Not known
+1,333.65
+Not known
+No
+Acquired 2025-09-16. Earlier activity
+unclear; Cost not known for 8000000 of
+this sale
+example-...
+2026-11-17 12:00
+SOL
+1.00
+72.06
+164.50
+-92.44
+1,355.80
+-125,333.87
+Yes
+Acquired 2025-06-11.
+example-...
+Data by Coingecko API. Exchange rates: Central Bank of Nigeria. Not tax advice.
+Page 2 of 2

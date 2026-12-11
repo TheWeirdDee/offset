@@ -31,6 +31,7 @@ function Importing({ progress }: { progress: Progress }) {
       </ol>
       <p className="sr" role="status">{STEPS[at]?.[1]}</p>
       {progress.total > 0 && <progress value={progress.done} max={progress.total} aria-label={STEPS[at]?.[1]} />}
+      <p className="help">Scope: Solana sales in 2026, up to five wallets, and the newest 3,000 transactions per wallet. Exchange, lending, liquidity-pool and bridge records need separate review.</p>
       <p className="help">A busy wallet can take several minutes. If you leave, Offset carries on from here next time.</p>
     </section>
   )
@@ -55,7 +56,8 @@ export function Shell({ children }: { children: ReactNode }) {
         )}
       </div>
       <main id="main" className="work">
-        {w.example && <p className="example"><span><b>This is an example.</b> The trades are made up. The prices are CoinGecko’s and the exchange rates are the Central Bank’s.</span> <Link className="button" href="/#address">Use my own wallet</Link></p>}
+        {w.fxSaved !== null && <section className="notice" role="status"><b>Using saved Central Bank rates.</b> Live rates could not be refreshed. This snapshot was saved on {new Date(w.fxSaved * 1000).toLocaleDateString('en-NG', { timeZone: 'Africa/Lagos' })}. Missing dates may be unavailable in the snapshot rather than unpublished. <button onClick={() => void w.retryFx()}>Retry exchange rates</button></section>}
+        {w.example && <p className="example"><span><b>This is an example.</b> The trades are made up.<span className="more"> The prices are CoinGecko’s and the exchange rates are the Central Bank’s. Anything you add resets when you reload.</span></span> <Link className="button" href="/#address">Use my own wallet</Link></p>}
         {w.state === 'checking' && <p className="help" role="status">Opening…</p>}
         {w.state === 'importing' && <Importing progress={w.progress} />}
         {w.state === 'error' && (
@@ -65,6 +67,7 @@ export function Shell({ children }: { children: ReactNode }) {
             <button className="primary" onClick={w.refresh}>Try again</button>
           </section>
         )}
+        {w.unsaved && <p className="notice" role="alert"><b>This browser isn’t saving your work.</b> It will be gone when you close the page. {w.state === 'ready' && <Link href={`${root}/export#copy`}>Download a copy of your answers</Link>}</p>}
         {w.state === 'ready' && children}
       </main>
     </>

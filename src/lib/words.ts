@@ -9,6 +9,7 @@ export const AWAITING = 'Awaiting exchange-rate review'
 export const REASON: Record<Reason, [string, string]> = {
   UNKNOWN_BASIS_INBOUND: ['Cost not known', 'Some of what you sold arrived by transfer, so this wallet doesn’t show what you paid for it.'],
   MISSING_OPENING_LOTS: ['Cost not known', 'You sold some that was already here before the earliest transaction Offset could find.'],
+  ORDER_UNCERTAIN: ['Purchase order needs review', 'Transactions in different wallets share a Solana slot. Their order is not established, so affected costs are left out.'],
   HISTORY_GAP: ['History missing', 'The balance on Solana changed in a way none of the transactions Offset found explain.'],
   EARLIER_UNRESOLVED: ['Earlier activity unclear', 'Tokens left this wallet before this sale, and Offset doesn’t know why. Say what happened on the Gaps page.'],
   ENTERED_FX: ['Your naira cost needs a rate', 'You entered a naira cost for a date with no official exchange rate. Enter what you paid in dollars instead.'],
@@ -46,9 +47,3 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocal
 export const txLink = (s: string) => (s.startsWith('example') ? '' : `https://solscan.io/tx/${s}`)
 export const EXAMPLE = 'example'
 export const walletName = (a: string) => (a === EXAMPLE ? 'Example' : short(a))
-
-/** Days left in the reporting year, counted in Lagos. */
-export function daysLeft(now: number): number | null {
-  const d = Math.ceil((Date.UTC(REPORT_YEAR + 1, 0, 1) / 1000 - 3600 - now) / 86400)
-  return d > 0 && d <= 366 ? d : null
-}

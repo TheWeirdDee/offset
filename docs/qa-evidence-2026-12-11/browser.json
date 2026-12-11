@@ -1,0 +1,198 @@
+[
+  {
+    "width": 390,
+    "route": "/",
+    "status": 200,
+    "url": "/",
+    "title": "Offset: what you gained or lost on Solana, in naira",
+    "overflow": 0,
+    "h1": [
+      "See what you gained or lost on Solana, in naira."
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\n\nFor Nigerian Solana traders\n\nSee what you gained or lost on Solana, in naira.\n\nReview your 2026 Solana sales, see what’s missing, and download a naira worksheet for your accountant.\n\nYour Solana wallet address\nReview my trades\n\nRead-only. No sign-up, and no wallet connection needed.\n\nSee an example first\n\nWhere do I find my wallet address?\n2026 review\nIllustrative example\nNet result\n−₦216,098\nGains\n₦604,320\nLosses\n−₦820,418\n5 of 8 sales counted\nSOL for USDC\n17 Nov 2026\n−₦125,333.87\nJUP for USDC\n13 Jun 2026\nAwaiting exchange-rate review\nSee the worksheet\nYour wallet shows what moved. It doesn’t always show what you paid.\nYou bought SOL on an exchange, moved it to your wallet, then swapped it\n\nThe wallet shows the swap. It may have no record of what you paid.\n\nExchange\nBought SOL\nOnly the exchange knows the price\nYour wallet\nSOL arrives\nPurchase cost missing\nSwap\nSOL for USDC\nLeft out, until you add it\nAwaiting exchange-rate review\nWeekends have no rate\n\nThe Central Bank publishes none, so Offset shows dollars and waits instead of guessing.\n\nSwaps count as sales\n\nTrade one token for another and you’ve sold the first one.\n\nOldest sold first\n\nSo a 2026 sale can use something you bought years ago. Each result lists the purchases behind it.\n\nFrom a wallet address to a worksheet\n1\nPaste a wallet address\n\nOffset reads its trades from Solana and prices them with CoinGecko. It only looks.\n\nIllustrative example\n7pQv…Example…m4Ka\n\nA Solana wallet. Nothing to connect or sign.\n\nTransactions found on Solana\nTrades priced by CoinGecko\nBalances checked for anything missing\n2\nCheck your result\n\nSee what counted and what didn’t. Fill any gaps, or preview what selling something would change.\n\nIllustrative example\nNet result\n−₦216,098\n\n5 of 8 sales counted\n\nBONK for USDC\n20 Oct 2026\nEarlier activity unclear\n\nOffset says what it left out, and why.\n\n3\nDownload your worksheet\n\nA PDF and a spreadsheet your accountant can check line by line.\n\nIllustrative example\nRealised results, 2026\nIllustrative example\nSold\tDollars\tNaira\nSOL\n17 Nov\n\t−$92.44\t−₦125,333.87\nBONK\n20 Oct\n\t–\tLeft out\nJUP\n14 Oct\n\t$453.49\t₦604,320.36\nNet, 5 of 8 sales\t−₦216,098\nDollars first, naira last\n\nNigeria’s tax guidelines say to work out the gain in dollars, then convert it at the Central Bank’s rate for the day you sold. See the full method\n\nNaira per dollar, 2026\nCentral Bank of Nigeria\nBetween ₦1,316 and ₦1,431.\n₦1,355.80\n17 Nov 2026, the sale\n2 Jan 2026\n10 Dec 2026\nLowest\n₦1,316\nHighest\n₦1,431\nDays without a published rate\n109 of 344\nOne sale, worked out\nIllustrative example, 17 Nov 2026\nSold 1 SOL\n$72.06\nWhat it cost\n$164.50\nResult in dollars\n−$92.44\nNaira per dollar that day\n₦1,355.80\nResult in naira\n−₦125,333.87\n1\nSolana transaction\n\nSolana records the on-chain transactions Offset can inspect. Trades made on an exchange may need records you supply.\n\nEvery row links to Solscan\n2\nCoinGecko dollar price\n\nWhat the trade was worth at that moment. When there’s no price, the sale is left out.\n\nCoinGecko API\n3\nCentral Bank rate\n\nOffset uses the CBN’s published rate for the date of the sale, when available.\n\nCBN rates\n4\nYour worksheet row\n\nThe sale, its cost, the price, the rate and the result, with links back to each.\n\nOpen this one\nQuestions\nHow a sale gets counted\nIllustrative example\n900 WIF sold\n12 May 2026, for $201.87\nCounted\nPurchase cost missing\nIt arrived from an exchange, so the wallet doesn’t know.\nCost entered\nYou add the $150 you paid. It’s marked as yours.\nIncluded in the review\n$51.87, or ₦71,353.51\n6 of 8 sales counted\nIs this my tax bill?\nWhy are some sales left out?\nCan I add what I paid on an exchange?\nWhat if I sent tokens to another wallet?\nDo I need to connect my wallet?\nWho can see what I enter?\nDoes it cost anything?\nReview your 2026 Solana trades\n\nAll it needs is a wallet address.\n\nPaste an address\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "route": "/example",
+    "status": 200,
+    "url": "/w/example",
+    "title": "Wallet review | Offset",
+    "overflow": 0,
+    "h1": [
+      "Your 2026 on Solana"
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nWallet\nExample\nResult\nSales\nGaps\nSell\nExport\n\nThis is an example. The trades are made up. The prices are CoinGecko’s and the exchange rates are the Central Bank’s. Anything you add resets when you reload.\nUse my own wallet\n\nYour 2026 on Solana\nGains\n₦604,320\nLosses\n−₦820,418\nNet result\n−₦216,098\n\n5 of 8 sales counted. See the 3 left out\n\n1 sale awaiting exchange-rate review.\n\nEstimate for the wallet in this review. These are realised results: what you gained or lost on things you actually sold, not your tax bill.\n\nWhat you can do\nFill the gaps\n2 sales need something only you know.\nSee what a sale could change\nA sale confirmed in 2026 counts in this result. Unused losses carry forward.\nExport for your accountant\nA PDF and a spreadsheet, with every source.\n\n16 illustrative transactions, dated 10 Jun 2025 to 17 Nov 2026. Each uses CoinGecko’s price for its own date.\n\nData by Coingecko API\n\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "route": "/method",
+    "status": 200,
+    "url": "/method",
+    "title": "How it works | Offset",
+    "overflow": 0,
+    "h1": [
+      "How Offset works it out"
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nHow Offset works it out\n\nThe rules come from the Nigeria Revenue Service’s Guidelines on the Taxation of Virtual Assets, published 31 July 2026. PwC’s summary covers the same ground. Nobody has reviewed Offset’s method yet, and it isn’t tax advice.\n\nCalculation\nData sources\nMissing records\nPrivacy and access\nCalculation\nThe sum\nWhat you sold it for, in dollars, minus what it cost, in dollars. Guidelines 9.1.2\nThe result, gain or loss, is converted to naira at the Central Bank’s rate for the day you sold. Guidelines 9.4(2)\nAll the naira results are added together. Guidelines 9.4(3)\n\nThe naira falling between buying and selling isn’t counted as a gain. Guidelines illustration 2\n\nThe guidelines’ own example: you sell 2 ETH for $4,000 that cost $3,000, on a day the rate is ₦1,600. The gain is $1,000, so ₦1,600,000.\n\nWhich purchase you sold\n\nThe oldest first, known as FIFO. Guidelines 9.3.3(3) The guidelines also accept a weighted average if you’ve always used it. Offset doesn’t support that.\n\nSwaps\n\nSwapping one token for another counts as selling the first and buying the second. The new token’s cost is what the old one was worth. Guidelines 9.3.2\n\nOffset calls something a swap when one thing left your wallet, one thing arrived, you signed it, and it went through an exchange it recognises. Wrapping and unwrapping SOL isn’t a sale. Guidelines 10.1\n\nLosses\n\nA loss on crypto can only reduce gains on crypto. Guidelines 9.4(5) Losses you don’t use carry forward. Guidelines 9.4(7) So the end of the year isn’t a deadline for losing them.\n\nVery small unknowns\n\nIf no more than 1 part in 10,000 of a sale has no known cost, such as a few cents of spam, that part is treated as costing nothing and the sale still counts. It can only make a gain look slightly bigger, and the sale says so.\n\nData sources\nPrices\n\nFor each trade, the first of these that exists:\n\nThe dollar stablecoin on one side of the trade, at $1. Guidelines 9.1.1(2)\nCoinGecko’s record of that exact trade.\nCoinGecko’s SOL price, within an hour.\nCoinGecko’s price from the token’s main pool, at most 15 minutes before.\nCoinGecko’s price for a listed token, within an hour.\n\nIf none fits, the trade is left out. The guidelines say prices must come from a source the revenue service has approved. Guidelines 9.2(2) We found no published list as of 9 December 2026, so CoinGecko’s prices are unconfirmed and your result is an estimate.\n\nExchange rates\n\nThe Central Bank of Nigeria’s weighted average, which it calls the official rate for the day. It publishes none on weekends and holidays, and the guidelines don’t say what to use then. Those sales show their dollar result, say “Awaiting exchange-rate review”, and stay out of the naira total. Offset never borrows another day’s rate.\n\nChecking for gaps\n\nEvery Solana transaction records your balance before and after it. If the balance jumps between two of them, something is missing. Offset looks for it, and if it can’t be found, marks every sale it could affect.\n\nMissing records\nWhat you type in\n\nIf you add what you paid for a deposit, it’s dated when you bought it and marked “Entered by you” in the app and both downloads. If it covers only part of a deposit, the rest stays unknown.\n\nIf you don’t remember, Offset can use CoinGecko’s price when the tokens arrived. That isn’t what you paid, so it’s marked “Estimated arrival value” and counted separately, and your result shows what it would be without it. A reward or airdrop is different: its price on arrival is its cost. Guidelines 9.5(4) That value is also income for the year, which Offset doesn’t work out.\n\nSeveral wallets\n\nAdd your other wallets on the Result page and they’re worked out together. Moves between them aren’t sales, Guidelines 7.2.2 and the oldest purchase in any of them is used first.\n\nWhen tokens leave your wallet\n\nOffset can’t tell why, so it asks. Moving them to your own wallet isn’t a sale. Guidelines 7.2.2 Neither is staking. Guidelines 7.2.3 A gift isn’t taxed on the giver, Guidelines 7.1, item 15 but paying someone counts as a sale. Guidelines 7.1, item 5 Until you answer, the sales it could affect stay out of your total.\n\nWhat’s left out\nLending, staking, liquidity pools, bridges and anything else that isn’t a plain swap or transfer.\nSales of tokens whose cost isn’t known, or that tokens you haven’t explained yet might have touched.\nTrades on exchanges, and in wallets you haven’t added.\nIncome, airdrops, stamp duty, tax already withheld, and the tax you’ll owe.\n\nNetwork fees reduce your SOL but aren’t treated as sales or added to costs, because the guidelines don’t say how to treat them. Deposits under 0.00001 SOL are ignored as spam.\n\nPrivacy and access\nYour privacy\n\nYour history and anything you type stay in this browser, and you can remove them from the Result page. To look things up, your address goes through Offset’s server to Solana, CoinGecko and, when you preview a sale, Jupiter. Offset doesn’t keep it.\n\nWhen CoinGecko access ends\n\nOffset uses a hackathon key that stops on 31 December 2026. After that, new reviews need CoinGecko’s paid Analyst plan. Without it, Offset can still read Solana and work out trades against dollar stablecoins, and says the rest can’t be priced.\n\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "route": "/w/example/costs",
+    "status": 200,
+    "url": "/w/example/costs",
+    "title": "Wallet review | Offset",
+    "overflow": 0,
+    "h1": [
+      "Fill the gaps"
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nWallet\nExample\nResult\nSales\nGaps\nSell\nExport\n\nThis is an example. The trades are made up. The prices are CoinGecko’s and the exchange rates are the Central Bank’s. Anything you add resets when you reload.\nUse my own wallet\n\nFill the gaps\n\nThe blockchain doesn’t record why tokens moved or what you paid elsewhere. Only you know. What you add stays on this device and is marked as yours in your downloads.\n\nWhere did these go?\n\nMoving tokens between your own wallets, staking them or giving them away isn’t a sale. Paying someone with them is.\n\n3,000,000 BONK\nLeft 8 Sept 2026. Example, not on Solana Holding up 1 sale in 2026.\nMy own wallet or exchange\nA gift\nI paid someone\n\nNot sure? Leave it, and the sales it affects stay out of your total. If you sold on an exchange after moving tokens there, Offset can’t see that sale, so tell your accountant. If it went to another Solana wallet of yours, add that wallet instead and Offset will follow it.\n\nWhat did you pay for these?\n\nThey arrived from somewhere else, so the cost isn’t on this wallet.\n\nWhere do I find what I paid?\n900 WIF\n\nArrived 10 Mar 2026. Example, not on Solana. 1 sale in 2026 used it.\n\nCost not known for 900 WIF.\n\nAdd what you paid\nI don’t remember. Estimate it\nIt was a reward or airdrop\n\nAn estimate uses CoinGecko’s price when it arrived, and stays marked as an estimate.\n\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "route": "/w/example/export",
+    "status": 200,
+    "url": "/w/example/export",
+    "title": "Wallet review | Offset",
+    "overflow": 0,
+    "h1": [
+      "Export for your accountant"
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nWallet\nExample\nResult\nSales\nGaps\nSell\nExport\n\nThis is an example. The trades are made up. The prices are CoinGecko’s and the exchange rates are the Central Bank’s. Anything you add resets when you reload.\nUse my own wallet\n\nExport for your accountant\n\nEvery sale, what it cost, the price and exchange rate used, and a link to the transaction. Sales left out are listed too, with the reason.\n\nDownload PDF\nDownload spreadsheet (CSV)\n\n3 sales are left out of the total, 1 of them awaiting exchange-rate review.\n\nWhat’s on the first page\nWallet\nEXAMPLE. The trades in this file are made up.\nReporting period\n1 January 2026 to 31 December 2026, Lagos time\nData through\n2026-11-17 12:00 Lagos time, illustrative trades\nMade\n2026-12-11 09:00 Lagos time\nHistory found from\n2025-06-10\nSales found\n8\nSales in the naira total\n5\nSales left out\n3\nLeft out, awaiting exchange-rate review\n1\nCounted, using a cost entered by you\n0\nTransfers out explained by you\n0\nCounted, but provisional: purchase order may change\n0\nGains (NGN)\n604320.36\nLosses (NGN)\n-820418.18\nSupported net result (NGN)\n-216097.82\n\nIt’s an estimate for an accountant to check. Not tax advice, and not a tax return.\n\nData by Coingecko API\n\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "route": "/w/example/sell",
+    "status": 200,
+    "url": "/w/example/sell",
+    "title": "Wallet review | Offset",
+    "overflow": 0,
+    "h1": [
+      "What a sale could change"
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nWallet\nExample\nResult\nSales\nGaps\nSell\nExport\n\nThis is an example. The trades are made up. The prices are CoinGecko’s and the exchange rates are the Central Bank’s. Anything you add resets when you reload.\nUse my own wallet\n\nWhat a sale could change\n\nChecking what you hold…\n\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 390,
+    "route": "/not-found",
+    "status": 404,
+    "url": "/not-found",
+    "title": "Offset: what you gained or lost on Solana, in naira",
+    "overflow": 0,
+    "h1": [
+      "Nothing at this address"
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nNothing at this address\n\nIf you were opening a wallet, check that its address was copied in full.\n\nReview a wallet\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "route": "/",
+    "status": 200,
+    "url": "/",
+    "title": "Offset: what you gained or lost on Solana, in naira",
+    "overflow": 0,
+    "h1": [
+      "See what you gained or lost on Solana, in naira."
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nQuestions\nReview a wallet\n\nFor Nigerian Solana traders\n\nSee what you gained or lost on Solana, in naira.\n\nReview your 2026 Solana sales, see what’s missing, and download a naira worksheet for your accountant.\n\nYour Solana wallet address\nReview my trades\n\nRead-only. No sign-up, and no wallet connection needed.\n\nSee an example first\n\nWhere do I find my wallet address?\n2026 review\nIllustrative example\nNet result\n−₦216,098\nGains\n₦604,320\nLosses\n−₦820,418\n5 of 8 sales counted\nSOL for USDC\n17 Nov 2026\n−₦125,333.87\nJUP for USDC\n13 Jun 2026\nAwaiting exchange-rate review\nSee the worksheet\nYour wallet shows what moved. It doesn’t always show what you paid.\nYou bought SOL on an exchange, moved it to your wallet, then swapped it\n\nThe wallet shows the swap. It may have no record of what you paid.\n\nExchange\nBought SOL\nOnly the exchange knows the price\nYour wallet\nSOL arrives\nPurchase cost missing\nSwap\nSOL for USDC\nLeft out, until you add it\nAwaiting exchange-rate review\nWeekends have no rate\n\nThe Central Bank publishes none, so Offset shows dollars and waits instead of guessing.\n\nSwaps count as sales\n\nTrade one token for another and you’ve sold the first one.\n\nOldest sold first\n\nSo a 2026 sale can use something you bought years ago. Each result lists the purchases behind it.\n\nFrom a wallet address to a worksheet\n1\nPaste a wallet address\n\nOffset reads its trades from Solana and prices them with CoinGecko. It only looks.\n\nIllustrative example\n7pQv…Example…m4Ka\n\nA Solana wallet. Nothing to connect or sign.\n\nTransactions found on Solana\nTrades priced by CoinGecko\nBalances checked for anything missing\n2\nCheck your result\n\nSee what counted and what didn’t. Fill any gaps, or preview what selling something would change.\n\nIllustrative example\nNet result\n−₦216,098\n\n5 of 8 sales counted\n\nBONK for USDC\n20 Oct 2026\nEarlier activity unclear\n\nOffset says what it left out, and why.\n\n3\nDownload your worksheet\n\nA PDF and a spreadsheet your accountant can check line by line.\n\nDollars first, naira last\n\nNigeria’s tax guidelines say to work out the gain in dollars, then convert it at the Central Bank’s rate for the day you sold. See the full method\n\nNaira per dollar, 2026\nCentral Bank of Nigeria\nBetween ₦1,316 and ₦1,431.\n₦1,355.80\n17 Nov 2026, the sale\n2 Jan 2026\n10 Dec 2026\nLowest\n₦1,316\nHighest\n₦1,431\nDays without a published rate\n109 of 344\nOne sale, worked out\nIllustrative example, 17 Nov 2026\nSold 1 SOL\n$72.06\nWhat it cost\n$164.50\nResult in dollars\n−$92.44\nNaira per dollar that day\n₦1,355.80\nResult in naira\n−₦125,333.87\n1\nSolana transaction\n\nSolana records the on-chain transactions Offset can inspect. Trades made on an exchange may need records you supply.\n\nEvery row links to Solscan\n2\nCoinGecko dollar price\n\nWhat the trade was worth at that moment. When there’s no price, the sale is left out.\n\nCoinGecko API\n3\nCentral Bank rate\n\nOffset uses the CBN’s published rate for the date of the sale, when available.\n\nCBN rates\n4\nYour worksheet row\n\nThe sale, its cost, the price, the rate and the result, with links back to each.\n\nOpen this one\nQuestions\nHow a sale gets counted\nIllustrative example\n900 WIF sold\n12 May 2026, for $201.87\nLeft out\nPurchase cost missing\nIt arrived from an exchange, so the wallet doesn’t know.\nCost entered\nYou add the $150 you paid. It’s marked as yours.\nIncluded in the review\n$51.87, or ₦71,353.51\n5 of 8 sales counted\nIs this my tax bill?\nWhy are some sales left out?\nCan I add what I paid on an exchange?\nWhat if I sent tokens to another wallet?\nDo I need to connect my wallet?\nWho can see what I enter?\nDoes it cost anything?\nReview your 2026 Solana trades\n\nAll it needs is a wallet address.\n\nPaste an address\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "route": "/example",
+    "status": 200,
+    "url": "/w/example",
+    "title": "Wallet review | Offset",
+    "overflow": 0,
+    "h1": [
+      "Your 2026 on Solana"
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nQuestions\nReview a wallet\nWallet\nExample\nResult\nSales\nGaps\nSell\nExport\n\nThis is an example. The trades are made up. The prices are CoinGecko’s and the exchange rates are the Central Bank’s. Anything you add resets when you reload.\nUse my own wallet\n\nYour 2026 on Solana\nGains\n₦604,320\nLosses\n−₦820,418\nNet result\n−₦216,098\n\n5 of 8 sales counted. See the 3 left out\n\n1 sale awaiting exchange-rate review.\n\nEstimate for the wallet in this review. These are realised results: what you gained or lost on things you actually sold, not your tax bill.\n\nWhat you can do\nFill the gaps\n2 sales need something only you know.\nSee what a sale could change\nA sale confirmed in 2026 counts in this result. Unused losses carry forward.\nExport for your accountant\nA PDF and a spreadsheet, with every source.\n\n16 illustrative transactions, dated 10 Jun 2025 to 17 Nov 2026. Each uses CoinGecko’s price for its own date.\n\nData by Coingecko API\n\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "route": "/method",
+    "status": 200,
+    "url": "/method",
+    "title": "How it works | Offset",
+    "overflow": 0,
+    "h1": [
+      "How Offset works it out"
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nQuestions\nReview a wallet\nHow Offset works it out\n\nThe rules come from the Nigeria Revenue Service’s Guidelines on the Taxation of Virtual Assets, published 31 July 2026. PwC’s summary covers the same ground. Nobody has reviewed Offset’s method yet, and it isn’t tax advice.\n\nCalculation\nData sources\nMissing records\nPrivacy and access\nCalculation\nThe sum\nWhat you sold it for, in dollars, minus what it cost, in dollars. Guidelines 9.1.2\nThe result, gain or loss, is converted to naira at the Central Bank’s rate for the day you sold. Guidelines 9.4(2)\nAll the naira results are added together. Guidelines 9.4(3)\n\nThe naira falling between buying and selling isn’t counted as a gain. Guidelines illustration 2\n\nThe guidelines’ own example: you sell 2 ETH for $4,000 that cost $3,000, on a day the rate is ₦1,600. The gain is $1,000, so ₦1,600,000.\n\nWhich purchase you sold\n\nThe oldest first, known as FIFO. Guidelines 9.3.3(3) The guidelines also accept a weighted average if you’ve always used it. Offset doesn’t support that.\n\nSwaps\n\nSwapping one token for another counts as selling the first and buying the second. The new token’s cost is what the old one was worth. Guidelines 9.3.2\n\nOffset calls something a swap when one thing left your wallet, one thing arrived, you signed it, and it went through an exchange it recognises. Wrapping and unwrapping SOL isn’t a sale. Guidelines 10.1\n\nLosses\n\nA loss on crypto can only reduce gains on crypto. Guidelines 9.4(5) Losses you don’t use carry forward. Guidelines 9.4(7) So the end of the year isn’t a deadline for losing them.\n\nVery small unknowns\n\nIf no more than 1 part in 10,000 of a sale has no known cost, such as a few cents of spam, that part is treated as costing nothing and the sale still counts. It can only make a gain look slightly bigger, and the sale says so.\n\nData sources\nPrices\n\nFor each trade, the first of these that exists:\n\nThe dollar stablecoin on one side of the trade, at $1. Guidelines 9.1.1(2)\nCoinGecko’s record of that exact trade.\nCoinGecko’s SOL price, within an hour.\nCoinGecko’s price from the token’s main pool, at most 15 minutes before.\nCoinGecko’s price for a listed token, within an hour.\n\nIf none fits, the trade is left out. The guidelines say prices must come from a source the revenue service has approved. Guidelines 9.2(2) We found no published list as of 9 December 2026, so CoinGecko’s prices are unconfirmed and your result is an estimate.\n\nExchange rates\n\nThe Central Bank of Nigeria’s weighted average, which it calls the official rate for the day. It publishes none on weekends and holidays, and the guidelines don’t say what to use then. Those sales show their dollar result, say “Awaiting exchange-rate review”, and stay out of the naira total. Offset never borrows another day’s rate.\n\nChecking for gaps\n\nEvery Solana transaction records your balance before and after it. If the balance jumps between two of them, something is missing. Offset looks for it, and if it can’t be found, marks every sale it could affect.\n\nMissing records\nWhat you type in\n\nIf you add what you paid for a deposit, it’s dated when you bought it and marked “Entered by you” in the app and both downloads. If it covers only part of a deposit, the rest stays unknown.\n\nIf you don’t remember, Offset can use CoinGecko’s price when the tokens arrived. That isn’t what you paid, so it’s marked “Estimated arrival value” and counted separately, and your result shows what it would be without it. A reward or airdrop is different: its price on arrival is its cost. Guidelines 9.5(4) That value is also income for the year, which Offset doesn’t work out.\n\nSeveral wallets\n\nAdd your other wallets on the Result page and they’re worked out together. Moves between them aren’t sales, Guidelines 7.2.2 and the oldest purchase in any of them is used first.\n\nWhen tokens leave your wallet\n\nOffset can’t tell why, so it asks. Moving them to your own wallet isn’t a sale. Guidelines 7.2.2 Neither is staking. Guidelines 7.2.3 A gift isn’t taxed on the giver, Guidelines 7.1, item 15 but paying someone counts as a sale. Guidelines 7.1, item 5 Until you answer, the sales it could affect stay out of your total.\n\nWhat’s left out\nLending, staking, liquidity pools, bridges and anything else that isn’t a plain swap or transfer.\nSales of tokens whose cost isn’t known, or that tokens you haven’t explained yet might have touched.\nTrades on exchanges, and in wallets you haven’t added.\nIncome, airdrops, stamp duty, tax already withheld, and the tax you’ll owe.\n\nNetwork fees reduce your SOL but aren’t treated as sales or added to costs, because the guidelines don’t say how to treat them. Deposits under 0.00001 SOL are ignored as spam.\n\nPrivacy and access\nYour privacy\n\nYour history and anything you type stay in this browser, and you can remove them from the Result page. To look things up, your address goes through Offset’s server to Solana, CoinGecko and, when you preview a sale, Jupiter. Offset doesn’t keep it.\n\nWhen CoinGecko access ends\n\nOffset uses a hackathon key that stops on 31 December 2026. After that, new reviews need CoinGecko’s paid Analyst plan. Without it, Offset can still read Solana and work out trades against dollar stablecoins, and says the rest can’t be priced.\n\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "route": "/w/example/costs",
+    "status": 200,
+    "url": "/w/example/costs",
+    "title": "Wallet review | Offset",
+    "overflow": 0,
+    "h1": [
+      "Fill the gaps"
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nQuestions\nReview a wallet\nWallet\nExample\nResult\nSales\nGaps\nSell\nExport\n\nThis is an example. The trades are made up. The prices are CoinGecko’s and the exchange rates are the Central Bank’s. Anything you add resets when you reload.\nUse my own wallet\n\nFill the gaps\n\nThe blockchain doesn’t record why tokens moved or what you paid elsewhere. Only you know. What you add stays on this device and is marked as yours in your downloads.\n\nWhere did these go?\n\nMoving tokens between your own wallets, staking them or giving them away isn’t a sale. Paying someone with them is.\n\n3,000,000 BONK\nLeft 8 Sept 2026. Example, not on Solana Holding up 1 sale in 2026.\nMy own wallet or exchange\nA gift\nI paid someone\n\nNot sure? Leave it, and the sales it affects stay out of your total. If you sold on an exchange after moving tokens there, Offset can’t see that sale, so tell your accountant. If it went to another Solana wallet of yours, add that wallet instead and Offset will follow it.\n\nWhat did you pay for these?\n\nThey arrived from somewhere else, so the cost isn’t on this wallet.\n\nWhere do I find what I paid?\n900 WIF\n\nArrived 10 Mar 2026. Example, not on Solana. 1 sale in 2026 used it.\n\nCost not known for 900 WIF.\n\nAdd what you paid\nI don’t remember. Estimate it\nIt was a reward or airdrop\n\nAn estimate uses CoinGecko’s price when it arrived, and stays marked as an estimate.\n\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "route": "/w/example/export",
+    "status": 200,
+    "url": "/w/example/export",
+    "title": "Wallet review | Offset",
+    "overflow": 0,
+    "h1": [
+      "Export for your accountant"
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nQuestions\nReview a wallet\nWallet\nExample\nResult\nSales\nGaps\nSell\nExport\n\nThis is an example. The trades are made up. The prices are CoinGecko’s and the exchange rates are the Central Bank’s. Anything you add resets when you reload.\nUse my own wallet\n\nExport for your accountant\n\nEvery sale, what it cost, the price and exchange rate used, and a link to the transaction. Sales left out are listed too, with the reason.\n\nDownload PDF\nDownload spreadsheet (CSV)\n\n3 sales are left out of the total, 1 of them awaiting exchange-rate review.\n\nWhat’s on the first page\nWallet\nEXAMPLE. The trades in this file are made up.\nReporting period\n1 January 2026 to 31 December 2026, Lagos time\nData through\n2026-11-17 12:00 Lagos time, illustrative trades\nMade\n2026-12-11 09:00 Lagos time\nHistory found from\n2025-06-10\nSales found\n8\nSales in the naira total\n5\nSales left out\n3\nLeft out, awaiting exchange-rate review\n1\nCounted, using a cost entered by you\n0\nTransfers out explained by you\n0\nCounted, but provisional: purchase order may change\n0\nGains (NGN)\n604320.36\nLosses (NGN)\n-820418.18\nSupported net result (NGN)\n-216097.82\n\nIt’s an estimate for an accountant to check. Not tax advice, and not a tax return.\n\nData by Coingecko API\n\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "route": "/w/example/sell",
+    "status": 200,
+    "url": "/w/example/sell",
+    "title": "Wallet review | Offset",
+    "overflow": 0,
+    "h1": [
+      "What a sale could change"
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nQuestions\nReview a wallet\nWallet\nExample\nResult\nSales\nGaps\nSell\nExport\n\nThis is an example. The trades are made up. The prices are CoinGecko’s and the exchange rates are the Central Bank’s. Anything you add resets when you reload.\nUse my own wallet\n\nWhat a sale could change\n\nIf you sell something for less than you paid, that loss can reduce this year’s gains. Losses you don’t use carry forward, so there’s no need to rush. This is a preview, not advice to sell.\n\nTry a target\n\nOne holding is worth less than you paid. Offset needs real prices for it first.\n\nGet prices\nWIF\n1,500\nYou paid\n$212.54\nWorth now\n$170.53\nAvailable to trade against\n$2,297,838\n25%\nHalf\nAll\nPreview a sale\nJUP\n500\nYou paid\n$73.29\nWorth now\n$95.32\nAvailable to trade against\n$3,090,907\n25%\nHalf\nAll\nPreview a sale\nBONK\n7,000,000\nYou paid\nNot known\nWorth now\n$12.84\nAvailable to trade against\n$1,301,789\n\nOffset doesn’t know what all of this cost, so it can’t say what selling would change. Fill in what’s missing\n\nNaira here uses the Central Bank’s rate for 2026-12-10. The real figure will use the rate on the day you sell.\n\nSOL isn’t offered, because you need it to pay network fees.\n\nData by Coingecko API\n\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  },
+  {
+    "width": 1280,
+    "route": "/not-found",
+    "status": 404,
+    "url": "/not-found",
+    "title": "Offset: what you gained or lost on Solana, in naira",
+    "overflow": 0,
+    "h1": [
+      "Nothing at this address"
+    ],
+    "text": "Skip to content\nOffset\nExample\nHow it works\nQuestions\nReview a wallet\nNothing at this address\n\nIf you were opening a wallet, check that its address was copied in full.\n\nReview a wallet\nOffset\n\nNot tax advice. Offset gives estimates for an accountant to check. It isn’t connected to the Nigeria Revenue Service.\n\nTry Offset\nMethodology\nQuestions\nSource code\nData by Coingecko API\nRates by the Central Bank of Nigeria",
+    "unnamed": 0,
+    "errors": []
+  }
+]
