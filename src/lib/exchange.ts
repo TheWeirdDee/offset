@@ -1,6 +1,6 @@
 import { Decimal } from 'decimal.js'
 import { lagosDate } from '../engine/fx.ts'
-import type { Entry } from './entered.ts'
+import { validDate, type Entry } from './entered.ts'
 
 /** One line of an exchange's own record. */
 export type Trade = { id: string; side: 'buy' | 'sell'; symbol: string; amount: Decimal; paid: Decimal; currency: 'USD' | 'NGN'; at: number; /** the file gave a time, not only a date */ timed: boolean }
@@ -27,6 +27,7 @@ export function rows(text: string): string[][] {
     } else if (c !== '\r') cell += c
   }
   out.at(-1)!.push(cell.trim())
+  if (quoted) throw new Error('A quoted field was not closed. Export the file again or use the template.')
   return out.filter((r) => r.some(Boolean))
 }
 
@@ -61,15 +62,18 @@ const split = (pair: string): [string, string] | null => {
 const value = (s: string | undefined): { n: Decimal; unit: string } | null => {
   const m = /^([₦$])?\s*(-?[\d,]*\.?\d+(?:e-?\d+)?)\s*([A-Za-z]{2,12})?$/i.exec((s ?? '').trim())
   if (!m) return null
-  return { n: new Decimal(m[2]!.replace(/,/g, '')).abs(), unit: (m[3] ?? (m[1] === '₦' ? 'NGN' : m[1] === '$' ? 'USD' : '')).toUpperCase() }
+  return { n: new Decimal(m[2]!.replace(/,/g, '')), unit: (m[3] ?? (m[1] === '₦' ? 'NGN' : m[1] === '$' ? 'USD' : '')).toUpperCase() }
 }
 
 function when(s: string, zone: number, dayFirst: boolean): { at: number; timed: boolean } | null {
   const t = s.trim()
   if (/^\d{10}$/.test(t)) return { at: Number(t), timed: true }
   if (/^\d{13}$/.test(t)) return { at: Number(t) / 1000, timed: true }
-  if (/^\d{4}-\d{2}-\d{2}T[\d:.]+[+-]\d{2}:?\d{2}$/.test(t) && !Number.isNaN(Date.parse(t))) return { at: Math.floor(Date.parse(t) / 1000), timed: true }
-  const m = /^(\d{1,4})[-/.](\d{1,2})[-/.](\d{1,4})(?:[T ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*([AP]M)?\s*(Z|UTC)?)?/i.exec(t)
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?[+-]\d{2}:?\d{2}$/.test(t)) {
+    if (!validDate(t.slice(0, 10)) || Number(t.slice(11, 13)) > 23 || Number(t.slice(14, 16)) > 59 || Number(t.slice(17, 19).replace(/\D.*/, '') || 0) > 59 || !Number.isFinite(Date.parse(t))) return null
+    return { at: Math.floor(Date.parse(t) / 1000), timed: true }
+  }
+  const m = /^(\d{1,4})[-/.](\d{1,2})[-/.](\d{1,4})(?:[T ,]+(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?\s*([AP]M)?\s*(Z|UTC)?)?\s*$/i.exec(t)
   if (!m) return null
   let [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])]
   if (m[1]!.length < 4 && m[3]!.length === 4) [y, mo, d] = dayFirst ? [d, mo, y] : [d, y, mo]
@@ -77,6 +81,7 @@ function when(s: string, zone: number, dayFirst: boolean): { at: number; timed: 
   if (mo < 1 || mo > 12 || d < 1 || d > 31) return null
   const timed = m[4] !== undefined
   let h = Number(m[4] ?? 11)
+  if (h > (m[7] ? 12 : 23) || (m[7] && h < 1) || Number(m[5] ?? 0) > 59 || Number(m[6] ?? 0) > 59) return null
   if (m[7]) h = (h % 12) + (/p/i.test(m[7]) ? 12 : 0)
   const utc = Date.UTC(y, mo - 1, d, h, Number(m[5] ?? 0), Number(m[6] ?? 0)) / 1000
   const check = new Date(Date.UTC(y, mo - 1, d))
@@ -86,6 +91,7 @@ function when(s: string, zone: number, dayFirst: boolean): { at: number; timed: 
 
 /** Finds the header row and what each column is. Reads the file here: it is never sent anywhere. */
 export function readTrades(text: string, zone: number): Read {
+  if (!Number.isInteger(zone) || zone < -12 || zone > 14) throw new Error('Choose a valid file timezone.')
   const all = rows(text)
   const find = (head: string[], c: Column) => {
     for (const n of NAMES[c]) {
@@ -101,6 +107,7 @@ export function readTrades(text: string, zone: number): Read {
   if (at < 0) throw new Error('Offset couldn’t find the columns it needs: a date, a token, how much, and what you paid.')
   const head = all[at]!.map(plain)
   const body = all.slice(at + 1)
+  if (body.length > 10000) throw new Error('This file has more than 10,000 rows. Split it into smaller files before importing.')
   const col = Object.fromEntries((Object.keys(NAMES) as Column[]).map((c) => [c, find(head, c)])) as Record<Column, number>
   // The buy or sell column is the one that says so. "Order type" is Limit or Market on some exchanges.
   const sides = head.map((h, i) => [h, i] as const).filter(([h, i]) => (NAMES.side as readonly string[]).includes(h) && body.some((r) => /^(buy|sell|bought|sold)/i.test(r[i] ?? '')))
@@ -109,6 +116,7 @@ export function readTrades(text: string, zone: number): Read {
   if (col.total < 0 && head.includes('amount') && col.amount !== head.indexOf('amount')) col.total = head.indexOf('amount')
   const dayFirst = !body.some((r) => /^\d{1,2}[-/.](1[3-9]|2\d|3[01])[-/.]\d{4}/.test(r[col.date] ?? ''))
   const out: Read = { trades: [], skipped: [], dayFirst }
+  const occurrences = new Map<string, number>()
   body.forEach((r, i) => {
     const line = at + 2 + i
     const get = (c: Column) => (col[c] >= 0 ? (r[col[c]] ?? '') : '')
@@ -138,8 +146,9 @@ export function readTrades(text: string, zone: number): Read {
       else if (unit === symbol && fee.n.lt(amount)) amount = amount.sub(fee.n)
     }
     // The same line gives the same id, so reading a file twice can't count it twice.
-    const same = `${t.at}:${symbol}:${side}:${amount}:${paid}`
-    const n = out.trades.filter((x) => x.id.replace(/#\d+$/, '') === same).length
+    const same = `${t.at}:${symbol}:${side}:${amount}:${paid}:${currency}`
+    const n = occurrences.get(same) ?? 0
+    occurrences.set(same, n + 1)
     out.trades.push({ id: `${same}#${n}`, side, symbol, amount, paid, currency, at: t.at, timed: t.timed })
   })
   return out
@@ -166,9 +175,14 @@ export function match(trades: Trade[], gaps: Gap[], had: Entry[]): Match {
       unclear.push(symbol)
       continue
     }
-    const pool = trades.filter((t) => t.symbol === symbol && t.side === 'buy').sort((a, b) => a.at - b.at).map((t) => {
-      const used = had.filter((e) => e.id.startsWith(`file:${t.id}:`)).reduce((s, e) => s.add(e.amount), new Decimal(0))
-      return { t, left: Decimal.max(0, t.amount.sub(used)) }
+    const pool = trades.filter((t) => t.symbol === symbol && t.side === 'buy').sort((a, b) => a.at - b.at).map((t) => ({ t, left: t.amount }))
+    // Replaying a file must consume earlier matched withdrawals at their original time, not
+    // before replaying exchange sales (which would consume the same purchases twice).
+    const prior = had.flatMap(e => {
+      const p = pool.find(p => e.id.startsWith(`file:${p.t.id}:`))
+      if (!p) return []
+      const gap = gaps.find(g => g.key === e.key)
+      return [{ at: gap?.time ?? p.t.at, run: () => { p.left = Decimal.max(0, p.left.sub(e.amount)) } }]
     })
     const draw = (want: Decimal, until: number, put?: (t: Trade, n: Decimal) => Decimal) => {
       let need = want
@@ -182,12 +196,16 @@ export function match(trades: Trade[], gaps: Gap[], had: Entry[]): Match {
       }
     }
     const steps = [
+      ...prior,
       ...trades.filter((t) => t.symbol === symbol && t.side === 'sell').map((t) => ({ at: t.at, run: () => draw(t.amount, t.at) })),
       ...mine.map((g) => ({ at: g.time, run: () => draw(g.left, g.time, (t, n) => {
         const amount = n.toDecimalPlaces(g.decimals, Decimal.ROUND_DOWN)
         if (amount.lte(0)) return new Decimal(0)
         const clock = new Date((t.at + 3600) * 1000).toISOString().slice(11, 16)
-        entries.push({ id: `file:${t.id}:${g.key}`, key: g.key, date: lagosDate(t.at), time: t.timed ? clock : undefined, amount: amount.toFixed(), paid: Decimal.max(t.paid.mul(amount).div(t.amount).toDecimalPlaces(8), '0.00000001').toFixed(), currency: t.currency, source: 'exchange file' })
+        const id = `file:${t.id}:${g.key}`
+        if (had.some(e => e.id === id) || entries.some(e => e.id === id)) return new Decimal(0)
+        const cost = t.paid.mul(amount).div(t.amount)
+        entries.push({ id, key: g.key, date: lagosDate(t.at), time: t.timed ? clock : undefined, amount: amount.toFixed(), paid: cost.toFixed(), currency: t.currency, source: 'exchange file' })
         return amount
       }) })),
     ].sort((a, b) => a.at - b.at)

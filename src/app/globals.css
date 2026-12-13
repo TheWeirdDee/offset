@@ -59,6 +59,17 @@ b { color: var(--ink); font-weight: 600; }
 small { font-size: 0.875rem; color: var(--soft); display: block; font-weight: 400; }
 em { font-style: normal; font-size: 0.8rem; background: #24351f; color: #cfe6ae; padding: 0.15em 0.6em; border-radius: 99px; display: inline-block; }
 .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.exchange-import { display: grid; gap: 1rem; }
+.exchange-import .lots { max-height: 24rem; overflow-y: auto; }
+.confirm-copy { display: flex; align-items: flex-start; gap: 0.7rem; font-size: 0.95rem; }
+.confirm-copy input { width: 1.2rem; min-height: 1.2rem; flex: 0 0 auto; margin-top: 0.2rem; accent-color: var(--accent); }
+.evidence-grid { display: grid; gap: 1.2rem; align-items: start; }
+.coverage-causes { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.coverage-causes li { display: grid; gap: 0.25rem; }
+.coverage-causes span { color: var(--soft); font-size: 0.95rem; }
+.evidence-source { padding: 1.4rem; }
+.evidence-source .sum { margin-block: 1rem; }
+@media (min-width: 900px) { .evidence-grid { grid-template-columns: 1.2fr 1fr; } }
 .gain { color: var(--gain); }
 .loss { color: var(--loss); }
 .wait { color: var(--wait); }

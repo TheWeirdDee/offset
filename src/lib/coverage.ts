@@ -16,7 +16,7 @@ export const CAUSE: Record<Cause, { name: string; what: string; act?: 'costs' }>
   history: { name: 'History is missing', what: 'A balance changed in a way Offset can’t explain.' },
   entered: { name: 'A naira cost has no rate', what: 'Enter it in dollars instead.', act: 'costs' },
   price: { name: 'No price found', what: 'CoinGecko has none close enough to the sale.' },
-  rate: { name: 'No official naira rate', what: 'The Central Bank published none for that date.' },
+  rate: { name: 'No usable official naira rate', what: 'The rate may be unpublished, not final, conflicting, or missing from the available snapshot.' },
 }
 /** The first thing standing between a sale and the total, in the order you'd fix them. */
 export const causeOf = (r: Row): Cause => {

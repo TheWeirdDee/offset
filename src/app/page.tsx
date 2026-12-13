@@ -4,6 +4,7 @@ import { Decimal } from 'decimal.js'
 import { CBN_API, CBN_PAGE, lagosDate, parseCbn, type FxTable } from '@/engine/fx.ts'
 import { NRS } from '@/lib/links.ts'
 import { showcase } from '@/lib/showcase.ts'
+import { savedRates, SAVED_AT } from '@/lib/saved.ts'
 import { day, ngn, REPORT_YEAR } from '@/lib/words.ts'
 import { AddressForm } from '@/ui/address-form.tsx'
 import { Halftone } from '@/ui/halftone.tsx'
@@ -44,7 +45,7 @@ const FAQ: [string, string][] = [
 
 export default async function Home() {
   const fx = await rates()
-  const show = showcase(fx?.table ?? new Map(), Math.floor(Date.now() / 1000))
+  const show = showcase(fx?.table ?? savedRates(), Math.floor(Date.now() / 1000))
   const w = show?.worked
   // Where the worked sale falls on the year's rates.
   const spot = fx && w ? fx.dates.indexOf(w.day) : -1
@@ -54,7 +55,7 @@ export default async function Home() {
       <section className="hero">
         <div className="in">
           <div className="pitch">
-            <p className="who">For Nigerian Solana traders</p>
+            <p className="who"><span className="eyebrow-dot" /> For Nigerian Solana traders</p>
             <h1>See what you gained or lost on Solana, in naira.</h1>
             <p className="lead">Review your {REPORT_YEAR} Solana sales, see what’s missing, and download a naira worksheet for your accountant.</p>
             <AddressForm />
@@ -62,6 +63,7 @@ export default async function Home() {
           <div className="stagecard">
             <Drift by={90} className="sign"><Halftone plate="naira" ink="#2f6a3f" ink2="#7fa640" cell={8} /></Drift>
             {show && <Drift by={-50} className="lift"><Review show={show} /></Drift>}
+            {!fx && <p className="preview-provenance">Illustrative review uses saved CBN rates from {day(SAVED_AT)}. Live exchange rates are temporarily unavailable.</p>}
           </div>
         </div>
       </section>

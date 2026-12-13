@@ -75,7 +75,7 @@ function Checked({ show }: { show: Showcase }) {
   const out = show.rows.find((r) => !r.ngn)!
   return (
     <>
-      <div className="headline"><span>Net result</span><b className={`num ${show.netLoss ? 'loss' : 'gain'}`}>{show.net}</b></div>
+      <div className="headline"><span>Supported net result</span><b className={`num ${show.netLoss ? 'loss' : 'gain'}`}>{show.net}</b></div>
       <Segments n={show.counted} of={show.total} />
       <p><b>{show.counted} of {show.total} sales counted</b></p>
       <div className="flag"><div><b>{out.token} for {out.got}</b><small>{out.date}</small></div><span className="chip wait">{out.why}</span></div>
@@ -172,7 +172,7 @@ export function Review({ show }: { show: Showcase }) {
   return (
     <div className="review">
       <div className="review-top"><b>2026 review</b><span className="tag">Illustrative example</span></div>
-      <div className="headline"><span>Net result</span><b className={`num ${show.netLoss ? 'loss' : 'gain'}`}>{show.net}</b></div>
+      <div className="headline"><span>Supported net result</span><b className={`num ${show.netLoss ? 'loss' : 'gain'}`}>{show.net}</b></div>
       <dl className="pair"><div><dt>Gains</dt><dd className="num gain">{show.gains}</dd></div><div><dt>Losses</dt><dd className="num loss">{show.losses}</dd></div></dl>
       <div className="cov"><Segments n={show.counted} of={show.total} /><span>{show.counted} of {show.total} sales counted</span></div>
       {[inn, out].map((r) => (

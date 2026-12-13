@@ -1,0 +1,7 @@
+internal
+docs/qa-evidence-2026-12-11
+docs/frontend-verification
+.env
+.env.*
+test-results
+playwright-report

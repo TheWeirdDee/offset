@@ -16,6 +16,10 @@
 .pitch > :nth-child(4) { animation-delay: 0.24s; }
 .stagecard .review { animation-delay: 0.3s; }
 .who { color: var(--link); font-weight: 500; }
+.who { display: flex; align-items: center; gap: 0.65rem; }
+.eyebrow-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 5px rgb(180 214 122 / 0.1); }
+.scope-note { font-size: 0.82rem; max-width: 39em; color: var(--soft); }
+.preview-provenance { position: relative; z-index: 1; max-width: 27rem; font-size: 0.8rem; margin-top: 1rem; }
 .hero h1 { font-size: clamp(2.6rem, 5.2vw, 4.5rem); line-height: 1; letter-spacing: -0.04em; max-width: 11em; }
 .hero .lead { max-width: 30em; }
 .stagecard { position: relative; display: grid; justify-items: center; }

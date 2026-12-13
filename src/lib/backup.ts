@@ -26,7 +26,7 @@ export function restore(text: string, address: string): Backup {
   if (v.address !== address) throw new Error('That copy belongs to a different wallet.')
   if (v.entries.length > 10000 || Object.keys(v.answers).length > 10000) throw new Error('That copy is too large. Nothing was changed.')
   const entries: Entry[] = v.entries.map((e: any): Entry => {
-    const ok = isText(e?.id) && isText(e.key) && e.key.includes(':') && validDate(e.date) && DECIMAL.test(e.amount) && DECIMAL.test(e.paid) && ['USD', 'NGN'].includes(e.currency) && [undefined, 'market', 'reward'].includes(e.basis) && (e.time === undefined || validTime(e.time)) && (e.source === undefined || isText(e.source))
+    const ok = typeof e?.id === 'string' && e.id.length > 0 && e.id.length < 1000 && isText(e.key) && e.key.includes(':') && validDate(e.date) && DECIMAL.test(e.amount) && DECIMAL.test(e.paid) && ['USD', 'NGN'].includes(e.currency) && [undefined, 'market', 'reward'].includes(e.basis) && (e.time === undefined || validTime(e.time)) && (e.source === undefined || (typeof e.source === 'string' && e.source.length < 1000))
     if (!ok || Number(e.amount) <= 0 || Number(e.paid) <= 0) throw new Error('That copy is damaged, so nothing was changed.')
     return { id: e.id, key: e.key, date: e.date, amount: e.amount, paid: e.paid, currency: e.currency, time: e.time, basis: e.basis, source: e.source }
   })

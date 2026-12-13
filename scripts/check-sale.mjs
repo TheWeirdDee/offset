@@ -6,13 +6,19 @@ import { AccountRole, address, appendTransactionMessageInstructions, compileTran
 let wrong = 0
 const check = (what, ok) => { console.log(ok ? 'ok  ' : 'FAIL', what); if (!ok) wrong++ }
 const W='7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU', H=process.env.SITE || 'http://localhost:3199'
-const ex=JSON.parse(readFileSync('src/lib/example.json','utf8')); const imp={version:2,address:W,importedAt:1796880000,...ex,earliest:1,truncated:false,unread:0,fromCoinGecko:0,drops:0,coingecko:'ok'}
+// Browser mocks below cannot detect a deleted server route. Exercise its input
+// boundary first, without constructing, signing or sending a real transaction.
+const invalidBuild = await fetch(H + '/api/swap/build', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+check('real sale-build endpoint exists and validates input', invalidBuild.status === 400 && (await invalidBuild.json()).code === 'INPUT')
+const ex=JSON.parse(readFileSync('src/lib/example.json','utf8')); const imp={version:2,address:W,importedAt:1796880000,...ex,earliest:1,truncated:false,unread:0,fromCoinGecko:0,drops:0,coingecko:'ok',limits:[]}
 const M={WIF:'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm',JUP:'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'}
+imp.facts.push({ signature:'qa-order-deposit', slot:1000, time:1796000000, accounts:[], decimals:{[M.WIF]:6}, what:{kind:'transfer_in',asset:{mint:M.WIF,raw:{$n:'1'}},fee:{$n:'0'}} })
 const b=await chromium.launch(); const p=await b.newPage({viewport:{width:Number(process.env.SALE_WIDTH)||1280,height:900}}); p.on('pageerror',e=>console.log('PAGEERR',e.message))
 let mode='refuse', built=null, sends=0, answer='pending'
 let lastTx=''
 const J=(r,o,s=200)=>r.fulfill({status:s,contentType:'application/json',body:JSON.stringify(o)})
-await p.route('**/api/holdings**',r=>J(r,[['WIF',6,'1500000000','176'],['JUP',6,'500000000','50']].map(([s,d,raw,v])=>({mint:M[s],native:false,name:s,symbol:s,decimals:d,raw,priceUsd:'1',valueUsd:v,reserveUsd:'1000000'}))))
+await p.route('**/api/fx', r => J(r, { rates: JSON.parse(readFileSync('src/lib/saved.json','utf8')).rates, stale: false, savedAt: 1796880000 }))
+await p.route('**/api/holdings**',r=>J(r,[['WIF',6,'1500000001','176'],['JUP',6,'500000000','50']].map(([s,d,raw,v])=>({mint:M[s],native:false,name:s,symbol:s,decimals:d,raw,priceUsd:'1',valueUsd:v,reserveUsd:'1000000'}))))
 await p.route('**/api/quote**',r=>{const u=new URL(r.request().url());J(r,{ok:true,mint:u.searchParams.get('mint'),raw:u.searchParams.get('raw'),out:'170000000',minOut:'168000000',impact:0.001,slippageBps:100,venues:['X'],at:1})})
 let n=0; await p.route('**/api/swap/build',r=>{const q=r.request().postDataJSON(); n++; built=q; if(mode==='changed')return J(r,{state:'changed',quote:{ok:true,mint:q.mint,raw:q.raw,out:'150000000',minOut:'148000000',impact:0.001,slippageBps:100,venues:['X'],at:1}}); const wire=getBase64EncodedWireTransaction(compileTransaction(pipe(createTransactionMessage({version:0}),m=>setTransactionMessageFeePayer(address(W),m),m=>setTransactionMessageLifetimeUsingBlockhash({blockhash:address(W),lastValidBlockHeight:1n},m),m=>appendTransactionMessageInstructions([{programAddress:address('JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4'),accounts:[{address:address(W),role:AccountRole.WRITABLE_SIGNER}],data:new Uint8Array([n])}],m))));const bytes=Buffer.from(wire,'base64');bytes.fill(n,1,65);const tx=bytes.toString('base64'); lastTx=tx;J(r,{state:'ready',tx,receipt:'test-only-receipt',quote:{ok:true,mint:q.mint,raw:q.raw,out:'170000000',minOut:'168000000',impact:0.001,slippageBps:100,venues:['X'],at:1},lastBlock:1,networkFeeLamports:'5000'})})
 await p.route('**/api/swap/send',r=>{check('send carries the prepared receipt',r.request().postDataJSON().receipt==='test-only-receipt');sends++;return mode==='lost'?r.abort():mode==='refuse'?J(r,{code:'REFUSED',message:'Solana turned this sale down.'},400):J(r,'ok')})
@@ -23,6 +29,28 @@ await p.addInitScript(W=>{const d=Date.now;Date.now=()=>d()+(window.__skew||0);c
 await p.goto(H+'/method'); await p.evaluate(async([W,raw])=>{const v=JSON.parse(raw,(_,x)=>x&&typeof x==='object'&&typeof x.$n==='string'?BigInt(x.$n):x);await new Promise(r=>{const q=indexedDB.open('keyval-store');q.onupgradeneeded=()=>q.result.createObjectStore('keyval');q.onsuccess=()=>{const t=q.result.transaction('keyval','readwrite');t.objectStore('keyval').put(v,'offset:import:'+W);t.oncomplete=()=>{q.result.close();r()}}})},[W,JSON.stringify(imp)])
 await p.goto(H); await p.getByRole('button',{name:'Use FakeWallet'}).click(); await p.waitForURL('**/w/'+W)
 await p.goto(H+`/w/${W}/sell`)
+const holding = p.locator('.holdings > li', { has: p.getByRole('heading', { name: 'WIF', exact: true }) })
+await holding.waitFor()
+check('uncertain FIFO is excluded from sale recommendations', await holding.getByText('The oldest purchase cannot be established yet.', { exact: false }).isVisible() && await holding.getByRole('button', { name: 'Preview a sale' }).count() === 0)
+// Give the fabricated deposit a fabricated dated purchase before exercising the signing paths.
+await p.evaluate(async ([wallet, mint]) => {
+  await new Promise((resolve, reject) => {
+    const request = indexedDB.open('keyval-store')
+    request.onerror = () => reject(request.error)
+    request.onsuccess = () => {
+      const tx = request.result.transaction('keyval', 'readwrite')
+      tx.objectStore('keyval').put([{ id: 'synthetic-cost', key: `qa-order-deposit:${mint}`, date: '2026-03-09', time: '12:00', amount: '0.000001', paid: '0.000001', currency: 'USD' }], `offset:costs:${wallet}`)
+      tx.oncomplete = () => { request.result.close(); resolve() }
+    }
+  })
+}, [W, M.WIF])
+await p.reload()
+await holding.getByRole('button', { name: 'Half' }).click()
+await holding.getByRole('button', { name: 'Preview a sale' }).click()
+await holding.getByRole('button', { name: 'Sell…' }).waitFor()
+await p.evaluate(() => { window.__skew = 41000 }); await p.waitForTimeout(1300)
+check('expired planning quote removes proceeds and the sell action', await holding.getByText('This quote expired.', { exact: false }).isVisible() && await holding.getByRole('button', { name: 'Sell…' }).count() === 0)
+await p.evaluate(() => { window.__skew = 0 })
 const open = async () => {
   const li = p.locator('.holdings > li', { has: p.getByRole('heading', { name: 'WIF', exact: true }) })
   await li.waitFor()

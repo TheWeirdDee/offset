@@ -5,7 +5,7 @@ import { buildLedger } from '../src/engine/ledger.ts'
 import { buildReport } from '../src/engine/report.ts'
 import { parseCbn } from '../src/engine/fx.ts'
 import type { LedgerEvent, Valuation } from '../src/engine/types.ts'
-import { csv, pdf, sheet } from '../src/lib/export.ts'
+import { csv, pdf, sheet, income } from '../src/lib/export.ts'
 import { checkEntry, toLots, type Entry } from '../src/lib/entered.ts'
 import { plan } from '../src/lib/plan.ts'
 import type { Imported } from '../src/lib/import.ts'
@@ -26,6 +26,16 @@ const data: Imported = {
   version: 2, address: 'Wallet1111', importedAt: NOW, facts: [], valuations: {}, earliest: at('2025-01-01T00:00:00Z'), truncated: false, unread: 0, fromCoinGecko: 0, drops: 0, coingecko: 'ok',
   tokens: { A: { symbol: '=HYPERLINK("x")', name: 'A', decimals: 2 }, USDC: { symbol: 'USDC', name: 'USDC', decimals: 6 } },
 }
+describe('reward appendix currencies', () => {
+  const reward: Entry = { id: 'reward', key: 'receipt:A', date: '2026-03-02', amount: '1', paid: '150000', currency: 'NGN', basis: 'reward' }
+  it('converts naira reward records to dollars rather than treating naira as dollars', () => {
+    const [row] = income([reward], data, fx, 2026, NOW)
+    expect(row).toMatchObject({ usd: '100.00', ngn: '150000.00' })
+  })
+  it('keeps a naira reward dollar value unknown when the conversion rate is absent', () => {
+    expect(income([reward], data, new Map(), 2026, NOW)[0]).toMatchObject({ usd: 'Not known', ngn: 'Awaiting exchange-rate review' })
+  })
+})
 const events = (): LedgerEvent[] => [
   buy('2025-06-02T12:00:00Z', 10000n, 100),
   sell('2026-03-02T12:00:00Z', 2500n, 15), // -10 x 1500 = -15,000

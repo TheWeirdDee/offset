@@ -84,6 +84,7 @@ export function SaleDialog(p: {
   }
 
   const confirm = async (built: Ready) => {
+    if (step.at !== 'review' || Date.now() >= step.until) return setStep({ at: 'stop', again: true, message: 'This quote expired. Check the price again before signing.' })
     const account = wallet?.accounts.find((a) => a.address === p.address)
     if (!wallet || !account) return setStep({ at: 'wallet' })
     setStep({ at: 'signing' })

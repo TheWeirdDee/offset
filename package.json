@@ -16,10 +16,13 @@
     "check:wallet": "node --env-file=.env scripts/check-wallet.ts",
     "check:import": "node --env-file=.env scripts/check-import.ts",
     "check:proof": "node --env-file=.env scripts/check-proof.ts",
+    "check:live": "node scripts/check-live.mjs",
     "check:sale": "node scripts/check-sale.mjs",
     "check:rpc": "node scripts/check-rpc.ts JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 pAMMBay6oceH9fJKBRHGP5D4bD4sWpmSwMn52FMfXEA",
     "check:recovery": "node scripts/check-recovery.mjs",
-    "check:public": "node --env-file=.env scripts/check-public.ts"
+    "check:public": "node --env-file=.env scripts/check-public.ts",
+    "check:frontend": "node scripts/check-frontend.mjs",
+    "record:demo": "node scripts/record-demo.mjs"
   },
   "dependencies": {
     "@solana/kit": "^8.6.0",

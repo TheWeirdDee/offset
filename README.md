@@ -4,6 +4,8 @@
 
 Built for Nigerian Solana traders, for the Long Tail hackathon (CoinGecko × Superteam), Consumer Apps track.
 
+**[Watch the captioned walkthrough](https://offset-cyan.vercel.app/demo)** — under three minutes, using clearly labeled illustrative trades and saved historical provider rates. It demonstrates cost correction and export; it does not claim a real signed mainnet sale.
+
 ## Try it in 60 seconds
 
 1. Open **[the example](https://offset-cyan.vercel.app/example)**. It needs no wallet. Its trades are made up and labelled so; its prices are CoinGecko's and its rates the Central Bank's.
@@ -96,7 +98,7 @@ Vercel hosts the app. The long work happens in the browser, in batches of ten tr
 | What if a wallet is too big? | Offset reads the newest 3,000 transactions, and the result says it's partial. |
 | What if CoinGecko is down? | Trades against a dollar stablecoin still work. The rest say no price was found. |
 | What if the Central Bank is down? | A dated saved Central Bank snapshot is labeled visibly. Missing rates stay out of the naira total; Retry exchange rates refreshes them. |
-| What limits cost? | Each visitor gets 400 requests a minute per server instance. An import runs two Solana batches and four CoinGecko requests at a time. |
+| What limits cost? | Each visitor gets 400 weighted points a minute. Configure the shared Redis store below to enforce this across instances; otherwise limits are per instance. An import runs two Solana batches and four CoinGecko requests at a time. |
 
 `tests/import.test.ts` covers interruption, failed batches, overlap, the cap and a CoinGecko outage.
 
@@ -105,7 +107,7 @@ Vercel hosts the app. The long work happens in the browser, in batches of ten tr
 Needs Node 22.18 or newer (the verification scripts use native TypeScript support). To look around without any keys, skip the `.env` step and open `/example`: results, gaps and exports all work. Live sale previews need the CoinGecko key only for what each holding is worth.
 
 ```
-npm install
+npm ci
 cp .env.example .env
 npm run dev
 ```
@@ -115,6 +117,9 @@ npm run dev
 | `COINGECKO_API_KEY` | Yes | A CoinGecko plan that includes the onchain wallet endpoints |
 | `SOLANA_RPC_URL` | Strongly advised | The public endpoint reads about one transaction a second |
 | `JUPITER_API_KEY` | No | Faster quotes |
+| `OFFSET_SECRET` | Advised | Shared server-only receipt signing secret; a configured provider key is used otherwise |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | For shared quotas | Redis REST endpoint and token; both required for limits across server instances |
+| `DAILY_POINTS` | No | Deployment-wide daily weighted allowance when Redis is configured; default 400000 |
 
 ```
 npm test                             # calculation, import, export and sale safety tests
@@ -122,9 +127,15 @@ npm run typecheck
 npm run check:fx                     # live Central Bank rates
 npm run check:import -- <address>    # read a whole wallet and compare balances with Solana
 npm run check:proof -- <address>     # compare one wallet across the app, CSV and PDF
+npm run check:live -- <address>      # real read-only browser import/tabs/downloads; app on 3199
 npm run check:sale                   # valid mocked transactions; app on port 3199
 npm run check:recovery               # backup/restore, invalid files, FX fallback and phone layouts
+npm run check:frontend               # dark landing, FAQ, CSV review/apply/dedup and responsive layouts
 ```
+
+For browser checks, first run `npx playwright install chromium`, `npm run build`, then `npm start -- -p 3199` in a separate terminal. `npm run record:demo` records the labeled example workflow; it does not sign transactions.
+
+Gaps accepts local CSV/TSV purchase histories. Download the template, choose the file timezone, review matched quantities and costs, then confirm before applying. Duplicate imports cannot reapply the same purchase; ambiguous token symbols are refused. The importer fills wallet acquisition costs, not a complete exchange tax ledger.
 
 ## Method, privacy and limits
 
@@ -183,7 +194,7 @@ The hackathon's CoinGecko access ends then. After that, set `COINGECKO_API_KEY` 
 
 ## Release verification
 
-`/api/release` reports the commit captured at build time and whether the local source was dirty. Vercel builds use `VERCEL_GIT_COMMIT_SHA`. Compare this endpoint with the pushed commit before claiming hosted parity. Local mocked browser checks do not prove a production sale.
+`/api/release` reports the build commit, dirty status, interface version, per-file checksums and SHA-256 of application source, Next config and dependency manifests. Compare `source` between the tested local build and production; a commit alone does not identify uncommitted uploads. Vercel's expanded hosting configuration has a separate `hosting` digest. Dirty status is unknown on hosted builds because a Git SHA cannot prove an uploaded tree was clean. Local mocked browser checks do not prove a production sale.
 
 ## Public-chain reproduction
 
@@ -197,4 +208,4 @@ This is a third-party public address, not an Offset customer, endorsement, or a 
 
 On 11 December 2026 it read 40 transactions, found 40 disposals, excluded all 40 for unresolved history/costs, and reported 12 additional unread transactions. CoinGecko requests succeeded. CSV reconciliation and PDF creation passed. Zero supported sales is not proof of zero gain. The synthetic example and recovery suite demonstrate legitimate cost-entry effects without inventing receipts for a stranger. Raw public-wallet exports stay outside the repository.
 
-The [three-minute recording plan](docs/demo-recording-plan.md) is ready. A published video URL has not been supplied; the README does not pretend there is one.
+The [captioned example video](https://offset-cyan.vercel.app/demo) uses fictional trades and saved historical CBN data. A complete owner-authorized real-wallet acquisition correction and observed beginner sessions remain separate evidence tasks.

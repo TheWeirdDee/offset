@@ -1,5 +1,6 @@
 internal/
 node_modules/
+.npm-cache/
 .next/
 .env
 .env.*
@@ -11,3 +12,5 @@ next-env.d.ts
 coverage/
 test-results/
 playwright-report/
+docs/qa-submission-*.md
+docs/demo-recording-plan.md

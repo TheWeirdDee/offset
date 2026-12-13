@@ -14,6 +14,7 @@ import { checkEntry, noonLagos, type Entry } from '@/lib/entered.ts'
 import { amount, AWAITING, day, plural, tokenName, txLink } from '@/lib/words.ts'
 import { Empty, Out } from '@/ui/bits.tsx'
 import { useReady } from '@/ui/workspace.tsx'
+import { ExchangeImport } from '@/ui/exchange-import.tsx'
 
 type Deposit = { key: string; mint: string; signature: string; time: number; total: Decimal; left: Decimal; affects: number; couldChange: number }
 
@@ -60,6 +61,7 @@ function Gaps() {
     <>
       <h1>Fill the gaps</h1>
       <p className="help">The blockchain doesn’t record why tokens moved or what you paid elsewhere. Only you know. What you add stays on this device and is marked as yours in your downloads.</p>
+      <ExchangeImport gaps={all.map(d => ({ ...d, symbol: data.tokens[d.mint]?.symbol ?? '', decimals: decimals(d.mint) }))} />
       {only && <p className="actions"><span>Showing only <b>{tokenName(data.tokens, only)}</b>.</span> <Link className="button" href={`/w/${address}/costs`}>Show everything</Link></p>}
       {moves.length > 0 && (
         <section>
@@ -162,7 +164,7 @@ function DepositCard({ d }: { d: Deposit }) {
     const [v] = await api<WireValuation[]>('/api/prices', [/^example/.test(d.signature) ? { ...ask, signature: '1'.repeat(88) } : ask]).catch(() => [undefined])
     setBusy(false)
     if (!v?.ok) return setNone(true)
-    saveEntries([...entries, { id: crypto.randomUUID(), key: d.key, date: lagosDate(d.time), amount: d.left.toFixed(), paid: new Decimal(v.usd).toDecimalPlaces(6).toFixed(), currency: 'USD', basis }])
+    saveEntries([...entries, { id: crypto.randomUUID(), key: d.key, date: lagosDate(d.time), time: new Date((d.time + 3600) * 1000).toISOString().slice(11, 16), amount: d.left.toFixed(), paid: new Decimal(v.usd).toString(), currency: 'USD', basis, source: `${v.source}; observed ${new Date(v.observedAt * 1000).toISOString()}; ${v.granularity}` }])
   }
   const [open, setOpen] = useState<string | null>(null) // an entry id, or 'new'
   const name = tokenName(data.tokens, d.mint)
@@ -215,7 +217,7 @@ function DepositCard({ d }: { d: Deposit }) {
 function EntryForm({ d, name, initial, onDone }: { d: Deposit; name: string; initial?: Entry; onDone: () => void }) {
   const { entries, saveEntries, decimals } = useReady()
   const left = d.left.add(initial?.amount ?? 0)
-  const [f, setF] = useState({ date: initial?.date ?? '', amount: initial?.amount ?? left.toFixed(), paid: initial?.paid ?? '', currency: initial?.currency ?? ('NGN' as Entry['currency']) })
+  const [f, setF] = useState({ date: initial?.date ?? '', time: initial?.time ?? '', amount: initial?.amount ?? left.toFixed(), paid: initial?.paid ?? '', currency: initial?.currency ?? ('NGN' as Entry['currency']) })
   const [error, setError] = useState<{ field: string; message: string } | null>(null)
   const put = (k: keyof typeof f) => (e: { target: { value: string } }) => {
     setF({ ...f, [k]: e.target.value })
@@ -237,6 +239,8 @@ function EntryForm({ d, name, initial, onDone }: { d: Deposit; name: string; ini
     <form className="entry" onSubmit={submit} noValidate>
       <label htmlFor="e-date">When you bought it<small>The day you bought it, even if you moved it here later. No record? Leave this deposit as it is.</small></label>
       <input id="e-date" type="date" value={f.date} max={lagosDate(d.time)} onChange={put('date')} autoFocus {...bad('date')} />
+      <label htmlFor="e-time">Purchase time in Lagos (optional)<small>Leave blank if unknown. Purchases on the same day may need an ordering review.</small></label>
+      <input id="e-time" type="time" value={f.time} onChange={put('time')} {...bad('time')} />
       <label htmlFor="e-amount">How much {name} you bought<small>If you bought in several goes, add each one separately.</small></label>
       <input id="e-amount" inputMode="decimal" value={f.amount} onChange={put('amount')} {...bad('amount')} />
       <label htmlFor="e-paid">Total you paid, with fees</label>

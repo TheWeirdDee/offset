@@ -54,6 +54,10 @@ it('rejects impossible backup times, zero amounts and duplicate entries', () => 
   expect(() => restore(copy({ ...entry, amount: '0' }), 'example')).toThrow()
   const b = JSON.parse(copy()); b.entries.push(b.entries[0]); expect(() => restore(JSON.stringify(b), 'example')).toThrow()
 })
+it('round-trips long exchange-generated record identifiers and price provenance', () => {
+  const record = { ...entry, id: `file:${'purchase:'.repeat(40)}`, source: 'CoinGecko source observation; '.repeat(10) }
+  expect(restore(copy(record), 'example').entries[0]).toMatchObject(record)
+})
 it('rejects a saved purchase for a nonexistent deposit before mutation', () => {
   const b = restore(copy(), 'example'); expect(() => validateBackup(b, sample(1796970000))).toThrow(/does not match/)
 })

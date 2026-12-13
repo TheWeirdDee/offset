@@ -6,6 +6,7 @@ import { day, moment, plural, REPORT_YEAR } from '@/lib/words.ts'
 import { Credit, Dollars, Empty, Naira } from '@/ui/bits.tsx'
 import { Wallets } from '@/ui/wallets.tsx'
 import { useReady } from '@/ui/workspace.tsx'
+import { ReviewEvidence } from '@/ui/review-evidence.tsx'
 
 export default function Result() {
   const w = useReady()
@@ -68,7 +69,7 @@ export default function Result() {
               <p><b>{c.counted} of {plural(c.disposals, 'sale')} counted.</b> {c.excluded > 0 && <Link href={`/w/${address}/trades?show=out`}>See the {c.excluded} left out</Link>}</p>
               {c.disputed > 0 && <p className="notice"><b>{plural(c.disputed, 'counted sale')} has conflicting prices.</b> CoinGecko observations differ by more than 25%. Review those sales before relying on this total. <Link href={`/w/${address}/trades?show=disputed`}>Review prices</Link></p>}
               {c.awaitingFx > 0 && <p className="wait">{plural(c.awaitingFx, 'sale')} awaiting exchange-rate review.</p>}
-              {c.orderUncertain > 0 && <p className="help">{plural(c.orderUncertain, 'counted sale')} could change once missing costs are filled in.</p>}
+              {c.orderUncertain > 0 && <p className="notice"><b>Provisional: purchase order may change.</b> {plural(c.orderUncertain, 'counted sale')} could change once missing purchase dates and costs are established. <Link href={`/w/${address}/costs`}>Review missing records</Link></p>}
               {c.entered > 0 && <p className="help">{plural(c.entered, 'counted sale')} {c.entered === 1 ? 'uses' : 'use'} a cost entered by you.</p>}
               {c.estimated > 0 && <p className="wait">{plural(c.estimated, 'counted sale')} {c.estimated === 1 ? 'uses' : 'use'} an estimated arrival value, not what was paid. Without {c.estimated === 1 ? 'it' : 'them'}, your net result is <Naira value={report.ngn.net.sub(report.estimated.net)} dp={0} />.</p>}
             </div>
@@ -88,6 +89,7 @@ export default function Result() {
         </section>
       )}
       </div>
+      {!empty && <ReviewEvidence data={data} report={report} />}
       {!w.example && <Wallets />}
       <section className="scope">
         <p>

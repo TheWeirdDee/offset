@@ -24,9 +24,10 @@ export function income(entries: Entry[], data: Imported, fx: FxTable, year: numb
   return entries.filter((e) => e.basis === 'reward' && e.date.startsWith(`${year}-`)).sort((a, b) => a.date.localeCompare(b.date)).map((e) => {
     const [signature, mint] = e.key.split(':') as [string, string]
     const rate = fxFor(fx, boughtAt(e), now)
+    const dollars = e.currency === 'USD' ? new Decimal(e.paid) : rate.ok ? new Decimal(e.paid).div(rate.rate) : null
     return {
-      date: e.date, token: data.tokens[mint]?.symbol || '', mint, quantity: e.amount, usd: new Decimal(e.paid).toDecimalPlaces(2).toFixed(2), rate: rate.ok ? rate.rate.toFixed() : AWAITING,
-      ngn: rate.ok ? new Decimal(e.paid).mul(rate.rate).toDecimalPlaces(2).toFixed(2) : AWAITING, source: e.source ?? 'CoinGecko price on arrival', signature,
+      date: e.date, token: data.tokens[mint]?.symbol || '', mint, quantity: e.amount, usd: dollars ? dollars.toDecimalPlaces(2).toFixed(2) : 'Not known', rate: rate.ok ? rate.rate.toFixed() : AWAITING,
+      ngn: rate.ok && dollars ? dollars.mul(rate.rate).toDecimalPlaces(2).toFixed(2) : AWAITING, source: e.source ?? 'CoinGecko price on arrival', signature,
     }
   })
 }

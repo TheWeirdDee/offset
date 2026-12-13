@@ -41,6 +41,7 @@ export default function Root({ children }: { children: ReactNode }) {
             <nav aria-label="Offset">
               <Link href="/#address">Try Offset</Link>
               <Link href="/method">Methodology</Link>
+              <Link href="/demo">Watch the walkthrough</Link>
               <Link href="/#faq">Questions</Link>
               <a href="https://github.com/TheWeirdDee/offset">Source code</a>
             </nav>

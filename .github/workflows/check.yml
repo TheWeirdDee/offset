@@ -26,3 +26,4 @@ jobs:
         env:
           SALE_WIDTH: 390
       - run: npm run check:recovery
+      - run: npm run check:frontend
