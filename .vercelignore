@@ -1,4 +1,8 @@
 internal
+/Offset - Long Tail.md
+.npm-cache
+docs/qa-submission-*.md
+docs/demo-recording-plan.md
 docs/qa-evidence-2026-12-11
 docs/frontend-verification
 .env
