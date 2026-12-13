@@ -14,6 +14,42 @@ Built for Nigerian Solana traders, for the Long Tail hackathon (CoinGecko × Sup
 
 Then paste a Solana address at **[offset-cyan.vercel.app](https://offset-cyan.vercel.app)**. Reading is free and nothing is signed.
 
+## Reproduce the real wallet review
+
+Test address: `3fpynVD1VB4HeDi1eNXn4SpEyoGuCfhh3UNHemPPeP3i`. It belongs to someone else and was supplied for read-only testing. Do not connect a signing wallet or attempt to trade from it.
+
+On 13 December 2026 it returned 29 transactions, 9 sales, 6 counted and 3 excluded. Expected grouping: **2 — Purchase cost unknown; 1 — Earlier wallet activity needs review**. **Two counted sales are provisional**: missing purchase dates and costs can change FIFO order. Supported gains were NGN 27,616.11, losses NGN -20,953.89 and net **NGN 6,662.22**, matching the CSV and PDF. This is not a complete gain total or tax bill. Live history and provider data can change; about 9 seconds was observed in one hosted run, not a latency guarantee. Sell showed no eligible tokens, so this wallet does not verify quotes or signing.
+
+From a clean clone, using PowerShell and Node 22.18 or newer:
+
+```powershell
+git clone https://github.com/TheWeirdDee/offset.git
+cd offset
+npm ci
+Copy-Item .env.example .env
+# Set your own CoinGecko Analyst key and Solana RPC URL in .env.
+npm test
+npm run build
+npm run typecheck
+npx playwright install chromium
+npm start -- -p 3199
+```
+
+In another terminal in the repository:
+
+```powershell
+npm run check:live -- 3fpynVD1VB4HeDi1eNXn4SpEyoGuCfhh3UNHemPPeP3i
+npm run check:proof -- 3fpynVD1VB4HeDi1eNXn4SpEyoGuCfhh3UNHemPPeP3i
+```
+
+`check:live` exercises the actual browser import, tabs, holdings, downloads and refresh. `check:proof` independently reconciles the report with CSV/PDF, then repeats with CoinGecko disabled: the verified comparison was **6 counted → 0 counted**, demonstrating that provider outages leave unsupported results unknown. It never signs. Without keys, `/example` remains a clearly labeled illustrative walkthrough.
+
+## Delivery against the original brief
+
+The shipped calculation uses USD FIFO costs and proceeds, followed by disposal-date CBN conversion; exports contain those USD amounts, the official FX rate and the NGN result. This supersedes the original brief's naira-first FIFO and USDC/NGN pricing design. The application previews changes to the supported disposal result; it does not estimate a personal income-band tax bill.
+
+Sales currently require one wallet signature per swap. Multi-swap batches, automatic empty-account closure and rent refunds are **not shipped**. Real mainnet signing remains unverified; browser sale tests use labeled synthetic fixtures. The read-only wallet review is the verified submission flow. Original brief items involving accountant review and observed beginner sessions remain outstanding. Exchange purchase-file import is shipped for wallet acquisition costs, not a complete exchange ledger.
+
 ## What the screens do
 
 | Result | Fill the gaps | Preview a sale |
@@ -175,7 +211,7 @@ The hackathon's CoinGecko access ends then. After that, set `COINGECKO_API_KEY` 
 
 ## Roadmap and sources
 
-- Read an exchange's downloaded order history, so those costs don't have to be typed.
+- A complete exchange ledger; the shipped CSV/TSV importer currently supplies purchase costs for wallet deposits.
 - A year picker, once there's a 2027 to pick. Purchases from earlier years already count.
 - An accountant's review of the method.
 

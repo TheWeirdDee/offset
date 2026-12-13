@@ -9,10 +9,12 @@ const OF: Partial<Record<Reason, Cause>> = {
   UNKNOWN_BASIS_INBOUND: 'cost', MISSING_OPENING_LOTS: 'cost', EARLIER_UNRESOLVED: 'moved', HISTORY_GAP: 'history', ORDER_UNCERTAIN: 'history', ENTERED_FX: 'entered', NO_PRICE: 'price',
   FX_NOT_PUBLISHED: 'rate', FX_NOT_FINAL: 'rate', FX_CONFLICT: 'rate',
 }
-const FIRST: Cause[] = ['cost', 'moved', 'history', 'entered', 'price', 'rate']
+// Explain an earlier unresolved movement before asking for downstream costs:
+// its interpretation can change which purchases this sale used.
+const FIRST: Cause[] = ['moved', 'cost', 'history', 'entered', 'price', 'rate']
 export const CAUSE: Record<Cause, { name: string; what: string; act?: 'costs' }> = {
-  cost: { name: 'What you paid isn’t known', what: 'The tokens came from somewhere else.', act: 'costs' },
-  moved: { name: 'Tokens left without a reason', what: 'Say where they went.', act: 'costs' },
+  cost: { name: 'Purchase cost unknown', what: 'Add the purchase records for tokens that arrived from somewhere else.', act: 'costs' },
+  moved: { name: 'Earlier wallet activity needs review', what: 'Explain where tokens went before this sale; that can change which purchase costs apply.', act: 'costs' },
   history: { name: 'History is missing', what: 'A balance changed in a way Offset can’t explain.' },
   entered: { name: 'A naira cost has no rate', what: 'Enter it in dollars instead.', act: 'costs' },
   price: { name: 'No price found', what: 'CoinGecko has none close enough to the sale.' },

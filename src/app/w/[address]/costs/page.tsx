@@ -172,7 +172,7 @@ function DepositCard({ d }: { d: Deposit }) {
   return (
     <section className="deposit">
       <h2>{d.total.toFixed()} {name}</h2>
-      <p className="help">Arrived {day(d.time)}. <Out href={txLink(d.signature)}>See it on Solscan</Out>{d.affects > 0 && `. ${plural(d.affects, 'sale')} in ${report.year} used it.`}{d.couldChange > 0 && `. ${plural(d.couldChange, 'sale')} in ${report.year} could change if you bought it before the tokens that were sold.`}</p>
+      <p className="help">Arrived {day(d.time)}. <Out href={txLink(d.signature)}>See it on Solscan</Out>.{d.affects > 0 && ` ${plural(d.affects, 'sale')} in ${report.year} used it.`}{d.couldChange > 0 && ` ${plural(d.couldChange, 'sale')} in ${report.year} could change if you bought it before the tokens that were sold.`}</p>
       {mine.length > 0 && (
         <ul className="lots">
           {mine.map((e) => {
